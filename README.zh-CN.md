@@ -8,19 +8,19 @@ QuPilot 支持 **DeepSeek Harness Web、Codex 和 Claude Code**。你继续用�
 
 ## 用本地安装包试用
 
-管理员发布首个 npm 版本 **0.1.0** 前，请在安装包所在目录打开终端，只执行你需要的那一组命令。建议用独立的测试配置。安装依赖需要访问 npm。
+管理员发布首个 npm 版本 **0.1.1** 前，请在安装包所在目录打开终端，只执行你需要的那一组命令。建议用独立的测试配置。安装依赖需要访问 npm。
 
 **DSH Web** 请先关闭 Web 服务，保留原来的安装包。用干净的 Web 配置执行下面的命令。
 
 ```sh
-dsh plugin --profile web add "$PWD/quspect-qupilot-0.1.0.tgz"
+dsh plugin --profile web add "$PWD/quspect-qupilot-0.1.1.tgz"
 dsh web
 ```
 
 **Codex**
 
 ```sh
-archive="$PWD/quspect-qupilot-0.1.0.tgz"
+archive="$PWD/quspect-qupilot-0.1.1.tgz"
 npx --yes --package="$archive" qupilot install codex
 npx --yes --package="$archive" qupilot login codex
 ```
@@ -28,7 +28,7 @@ npx --yes --package="$archive" qupilot login codex
 **Claude Code**
 
 ```sh
-archive="$PWD/quspect-qupilot-0.1.0.tgz"
+archive="$PWD/quspect-qupilot-0.1.1.tgz"
 npx --yes --package="$archive" qupilot install claude
 npx --yes --package="$archive" qupilot login claude
 ```
