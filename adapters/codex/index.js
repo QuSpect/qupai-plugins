@@ -2,7 +2,7 @@
 const schema = 'https://agent-plugins.org/schemas/1.0.0/'
 export const codex = {
   id: 'codex',
-  guidance: 'Use Codex skill discovery and the QuSpect MCP tools. Discover deferred tools by short name. Link local previews using Markdown links with absolute paths. Put the diagram first, then the distribution and your interpretation.',
+  guidance: 'Use Codex skill discovery and the QuSpect MCP tools. When only qupilot_status is listed, QuPai is not connected: run locally as the sandbox-sdk skill describes. Discover deferred tools by short name. Link local previews using Markdown links with absolute paths. Put the diagram first, then the distribution and your interpretation.',
   files({ market, plugin }) {
     return {
       '.agents/plugins/marketplace.json': {

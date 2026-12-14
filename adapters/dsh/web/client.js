@@ -9,12 +9,13 @@ window.__ModuleLoader__.load({
     const copy = {
       zh: {
         open: 'QuPilot · QuPai 账号', close: '关闭', signIn: '登录 QuPai', useCLI: '复用 CLI 登录',
-        title: '连接 QuPai 账号', sub: '使用 dsh 当前模型设计量子线路，通过 QuSpect 绘图、采样和分析结果。',
+        title: '连接 QuPai 账号', sub: '不登录也可以在本机运行 QuSpect。登录后可使用 QuPai 线上的绘图、采样和分析工具。',
         approved: '已连接', code: '在 QuPai 授权', instructions: '打开授权页，输入下方短码，核对应用名称为 QuPilot for DSH 后确认。',
         verify: '打开 QuPai 授权页 ↗', waiting: '正在等待浏览器授权…', retry: '重试', check: '刷新状态',
         checking: '正在检查连接…', cancel: '取消授权', disconnect: '断开连接', account: 'QuPai 账号',
         logout: '已断开本机连接。可在 QuPai 账号设置中撤销密钥，CLI 登录不受影响。',
         device: '浏览器授权', method: '登录方式', expiry: '授权到期日', tools: ' 个可用工具',
+        envKey: '环境变量 QUPAI_API_KEY', envNote: '由 QUPAI_API_KEY 连接。取消该变量并重启后断开。',
         fail: '暂时无法连接 QuPai', failureHint: '请检查网络和 QuPai 登录状态，然后重试。',
         expired: '授权已过期或已被撤销，请重新登录。', denied: '未获得授权，请检查 QuPai 账号权限后重试。',
         noCLI: '没有找到匹配的 QuPai CLI 登录，请使用浏览器登录。', switched: 'CLI 账号已更换，请重新连接。',
@@ -22,12 +23,13 @@ window.__ModuleLoader__.load({
       },
       en: {
         open: 'QuPilot · QuPai account', close: 'Close', signIn: 'Sign in to QuPai', useCLI: 'Use QuPai CLI',
-        title: 'Connect your QuPai account', sub: 'Design circuits with your DSH model. Use QuSpect for diagrams, sampling and analysis.',
+        title: 'Connect your QuPai account', sub: 'QuSpect runs on this machine without a sign-in. Sign in to use the hosted diagram, sampling and analysis tools on QuPai.',
         approved: 'Connected', code: 'Approve in QuPai', instructions: 'Enter this code on QuPai. Confirm that the app is QuPilot for DSH before approving.',
         verify: 'Open QuPai ↗', waiting: 'Waiting for browser approval…', retry: 'Retry', check: 'Refresh',
         checking: 'Checking connection…', cancel: 'Cancel sign-in', disconnect: 'Disconnect', account: 'QuPai account',
         logout: 'Disconnected from DSH. Revoke the key in QuPai settings if needed. The CLI sign-in is unchanged.',
         device: 'Browser', method: 'Sign-in method', expiry: 'Access expires', tools: ' tools available',
+        envKey: 'QUPAI_API_KEY', envNote: 'Connected by QUPAI_API_KEY. Unset it and restart to disconnect.',
         fail: 'QuPai connection unavailable', failureHint: 'Check the network and your QuPai sign-in, then try again.',
         expired: 'This authorization expired or was revoked. Sign in again.', denied: 'Check the access granted to your QuPai account and try again.',
         noCLI: 'No matching QuPai CLI sign-in was found. Sign in through your browser.', switched: 'The CLI account changed. Reconnect to continue.',
@@ -109,10 +111,12 @@ window.__ModuleLoader__.load({
               h('div', { className: 'qp-heading' }, h('strong', null, grant?.displayName || c.account),
                 h('span', { className: 'qp-linked', role: 'status' }, c.approved)),
               h('dl', null,
-                row(c.method, grant?.via === 'cli' ? 'QuPai CLI' : c.device),
+                row(c.method, grant?.via === 'cli' ? 'QuPai CLI' : grant?.via === 'env' ? c.envKey : c.device),
                 row('QuSpect MCP', view.tools + c.tools),
                 grant?.expiresAt && row(c.expiry, new Date(grant.expiresAt).toLocaleDateString(zh ? 'zh-CN' : 'en-US'))),
-              h('div', { className: 'qp-actions' }, button(c.check, 'status'), button(c.disconnect, 'logout', 'qp-clear')))
+              grant?.via === 'env' && h('p', { role: 'note' }, c.envNote),
+              h('div', { className: 'qp-actions' }, button(c.check, 'status'),
+                grant?.via !== 'env' && button(c.disconnect, 'logout', 'qp-clear')))
           } else if (view.state === 'pending') {
             content = h(React.Fragment, null,
               h('strong', null, c.code),

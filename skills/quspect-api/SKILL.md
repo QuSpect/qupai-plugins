@@ -5,7 +5,7 @@ description: Read before writing or checking QuSpect circuits, gates, measuremen
 
 通过当前客户端提供的 QuSpect 工具执行操作。下文使用工具短名。用户同时要画图和采样时，
 对同一条线路先调用 `render_circuit_svg`，再调用 `run_sampling`，先展示结果再简要解读。
-未登录时，引导用户在客户端指定的入口完成 QuPai 授权，不要在对话中索取或读取密钥、密码或授权码。
+未登录时不需要授权：按 `sandbox-sdk` 在本机运行 QuSpect。只有用户要用线上工具时，才引导在客户端指定的入口完成 QuPai 授权。不要在对话中索取或读取密钥、密码或授权码。
 引用文件的相对路径从本技能所在的目录起算。
 
 # QuSpect 线路 API(受限子集)

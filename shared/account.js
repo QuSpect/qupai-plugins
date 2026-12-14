@@ -57,8 +57,31 @@ async function fromCLI() {
   return member(doc.api_key, doc.expires_at === '0001-01-01T00:00:00Z' ? null : doc.expires_at)
 }
 
+// A host operator may supply a personal key through the environment instead of
+// an interactive sign-in. A sign-in made in this client always comes first, and
+// a key issued by another QuPai platform is never sent to this origin.
+function fromEnvironment(env = process.env) {
+  const secret = env.QUPAI_API_KEY?.trim()
+  if (!secret) return
+  if (env.QUPAI_SERVER) {
+    let server
+    try { server = new URL(env.QUPAI_SERVER).origin } catch { /* reported below */ }
+    if (server !== origin) throw new SignInError('QUPAI_API_KEY is for another QuPai platform (QUPAI_SERVER).')
+  }
+  if (!personalKey.test(secret)) throw new SignInError('QUPAI_API_KEY is not a QuPai personal key.')
+  return { secret, expiresAt: null }
+}
+
+// 'device' or 'cli' for a sign-in made in this client, 'env' for QUPAI_API_KEY.
+export async function grantSource(credentials) {
+  const record = await credentials.readRecord(account)
+  if (record) return record.payload?.via
+  return process.env.QUPAI_API_KEY?.trim() ? 'env' : undefined
+}
+
 export async function currentMember(credentials) {
-  return memberFromRecord(await credentials.readRecord(account))
+  const record = await credentials.readRecord(account)
+  return record ? memberFromRecord(record) : fromEnvironment()
 }
 
 export async function memberFromRecord(record) {

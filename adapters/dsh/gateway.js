@@ -1,13 +1,17 @@
 import { circuitFiles } from '../../shared/figure-data.js'
 import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
-import { currentMember, SignInError } from '../../shared/account.js'
+import { currentMember } from '../../shared/account.js'
 import { allowed, checkQubo, circuitNames, connect, displayedCircuit } from '../../shared/quspect.js'
 
 // DSH suppresses the prompt together with the tool loader in restricted agents.
 const guide = ['../../prompts/qupilot.md', './prompt.md']
   .map(file => readFileSync(new URL(file, import.meta.url), 'utf8').trim()).join('\n\n')
 const prefix = 'mcp__quspect__'
+// Not an error: a signed-out conversation continues on the user's machine.
+const signedOut = 'QuPai is not connected, so no hosted QuSpect tool was loaded. Continue locally: read the '
+  + 'sandbox-sdk skill, write the circuit as a Python script and run QuSpect on this machine. '
+  + 'For the hosted tools the user can click QuPilot or run /qupilot login. Never ask for a key in chat.'
 const descriptions = {
   render_circuit_svg: 'Render QuSpect code and save the SVG, Python source and available QASM/QSAL exports in the session directory. DSH Web displays the diagram and source inline. Do not embed a second image, print paths, draw a text diagram or paste code unless requested.',
   run_sampling: 'Sample a measured QuSpect circuit (code or qasm) on the QuPai simulator, up to six qubits. Use qc.measure_all(). Default 1024 shots. Supply seed for a reproducible sample. Use a brief label in the user’s language without repeating shots or seed. DSH Web charts the returned counts and frequencies. Summarize the result briefly. Give a table only when requested. A single measurement basis cannot distinguish a Bell pair from a matching classical mixture. Only run statistical tests when requested.',
@@ -130,7 +134,8 @@ export class Gateway {
       },
       description: 'Load QuSpect quantum simulation tools for this conversation. Before coding a circuit read the quspect-api skill. '
         + 'Request only the short names needed, then call each with prefix ' + prefix + '. '
-        + 'Loading tools never runs them. Load a missing tool here if it is absent after resuming.',
+        + 'Loading tools never runs them. Load a missing tool here if it is absent after resuming. '
+        + 'Without a QuPai sign-in nothing loads and the reply says how to run QuSpect locally.',
       parameters: {
         type: 'object', required: ['tools'], additionalProperties: false,
         properties: { tools: { type: 'array', minItems: 1, items: { type: 'string', enum: allowed } } },
@@ -207,7 +212,7 @@ export class Gateway {
       throw new Error('Choose QuSpect tools from the listed names.')
     }
     const catalog = await this.discover()
-    if (!catalog) throw new SignInError('Click QuPilot to sign in with QuPai or run /qupilot login. Never paste a key.')
+    if (!catalog) return signedOut
     const selected = names.map(name => catalog.get(name))
     if (selected.includes(undefined)) throw new Error('The connected QuSpect service does not offer this operation.')
     this.register(agent, selected)

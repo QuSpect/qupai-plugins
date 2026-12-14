@@ -1,4 +1,4 @@
-import { account, SignInError } from '../../shared/account.js'
+import { account, grantSource, SignInError } from '../../shared/account.js'
 import { accountSummary, flow } from './account.js'
 import { Gateway } from './gateway.js'
 
@@ -17,9 +17,13 @@ function receipt(view) {
   const success = text => ({ kind: 'success', text })
   if (view.state === 'error') return { kind: 'error', text: view.message }
   if (view.state === 'pending') return success('Waiting for QuPai browser approval. Open QuPilot to see the code.\n请打开 QuPilot 查看授权码。')
-  if (view.state === 'connected') return success('QuPilot · QuPai · QuSpect MCP\n' + view.tools + ' tools')
+  if (view.state === 'connected') {
+    return success('QuPilot · QuPai · QuSpect MCP\n' + view.tools + ' tools'
+      + (view.via === 'env' ? '\nConnected by QUPAI_API_KEY. Unset it and restart DSH to disconnect.' : ''))
+  }
   if (view.state === 'disconnected') return success('Disconnected from DSH. Revoke the key in QuPai account settings if needed. CLI sign-in unchanged.')
-  return success('Sign in with /qupilot login. To reuse QuPai CLI sign-in, run /qupilot login cli.')
+  return success('Not connected to QuPai. QuSpect still runs locally without a sign-in. '
+    + 'Sign in with /qupilot login for the hosted tools, or run /qupilot login cli to reuse a QuPai CLI sign-in.')
 }
 
 export function apply(ctx) {
@@ -47,7 +51,8 @@ export function apply(ctx) {
     const tools = await gateway.discover(true)
     if (!tools) return { state: 'signed-out' }
     const member = panel ? await accountSummary(ctx.credentials, signal) : undefined
-    return { state: 'connected', tools: tools.size, member }
+    const via = await grantSource(ctx.credentials)
+    return { state: 'connected', tools: tools.size, member, ...(via === 'env' ? { via } : {}) }
   }
 
   async function start(method) {
@@ -90,7 +95,9 @@ export function apply(ctx) {
         if (action === 'logout') {
           gateway.reset()
           await ctx.credentials.deleteRecord(account)
-          return { state: 'disconnected' }
+          // A key from the environment outlives a local disconnect. Report
+          // the connection that remains instead of claiming it ended.
+          if (await grantSource(ctx.credentials) !== 'env') return { state: 'disconnected' }
         }
       }
       return await status(panel, signal)
