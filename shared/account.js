@@ -12,14 +12,20 @@ const deviceCode = /^[BCDFGHJKLMNPQRSTVWXZ]{4}-[BCDFGHJKLMNPQRSTVWXZ]{4}$/
 
 // Only messages defined here may cross the command boundary. In particular, keep
 // network error bodies, the polling handle, and any credential out of the session.
-export class SignInError extends Error {}
+export class QuPilotError extends Error {}
+export class SignInError extends QuPilotError {
+  constructor(message, requiresLogin = false) {
+    super(message)
+    this.requiresLogin = requiresLogin
+  }
+}
 
 function member(secret, expiresAt) {
   if (typeof secret !== 'string' || !personalKey.test(secret)) {
-    throw new SignInError('QuPai did not provide a personal key. Run /qupilot login.')
+    throw new SignInError('QuPai did not provide a personal key.', true)
   }
   if (expiresAt != null && !(Date.parse(expiresAt) > Date.now())) {
-    throw new SignInError('QuPai authorization expired. Run /qupilot login.')
+    throw new SignInError('QuPai authorization expired.', true)
   }
   return { secret, expiresAt: expiresAt ?? null }
 }
@@ -45,7 +51,7 @@ async function fromCLI() {
     if (path && isAbsolute(path)) doc = JSON.parse(await readFile(path, 'utf8'))
   } catch { /* report no file contents or error details */ }
   if (doc?.kind !== 'browser' || doc.server !== origin) {
-    throw new SignInError('No QuPai CLI browser sign-in for ' + origin + '. Run /qupilot login.')
+    throw new SignInError('No QuPai CLI browser sign-in for ' + origin + '.', true)
   }
   // Go serializes the unset time.Time of a browser key as year 1.
   return member(doc.api_key, doc.expires_at === '0001-01-01T00:00:00Z' ? null : doc.expires_at)
@@ -55,7 +61,7 @@ export async function currentMember(credentials) {
   return memberFromRecord(await credentials.readRecord(account))
 }
 
-async function memberFromRecord(record) {
+export async function memberFromRecord(record) {
   if (!record) return
   const grant = record.payload
   if (record.kind === 'grant' && grant?.origin === origin) {
@@ -65,7 +71,7 @@ async function memberFromRecord(record) {
       if (fingerprint(result.secret) === grant.fingerprint) return result
     }
   }
-  throw new SignInError('QuPai sign-in changed. Run /qupilot login or /qupilot login cli.')
+  throw new SignInError('QuPai sign-in changed.', true)
 }
 
 async function post(path, body, signal) {
@@ -80,13 +86,13 @@ async function post(path, body, signal) {
 
 // QuPai web handles the identity provider. startCLISignIn and pollCLISignIn
 // exchange the member's explicit browser approval for a single personal key.
-export async function authorize(session, sleep = delay) {
+export async function authorize(session, sleep = delay, computer = 'QuPilot') {
   const { signal } = session
   if (session.method === 'cli') {
     const { secret } = await fromCLI()
     return session.commit({ kind: 'grant', payload: { origin, via: 'cli', fingerprint: fingerprint(secret) } })
   }
-  const request = await post('', { computer: 'QuPilot for DSH' }, signal)
+  const request = await post('', { computer }, signal)
   const { request_id, code, verification_url, interval, expires_in } = request
   if (typeof request_id !== 'string' || !request_id || typeof code !== 'string' || !deviceCode.test(code)
     || verification_url !== origin + '/device' || !Number.isSafeInteger(interval) || interval < 1
@@ -94,7 +100,7 @@ export async function authorize(session, sleep = delay) {
     throw new SignInError('Unexpected QuPai sign-in response. Check your connection and retry.')
   }
   const deadline = Date.now() + Math.min(expires_in, 600) * 1000
-  session.notify({ message: 'Sign in to QuPai in your browser and approve QuPilot for DSH.', code, url: verification_url })
+  session.notify({ message: 'Sign in to QuPai in your browser and approve ' + computer + '.', code, url: verification_url })
   let seconds = interval
   while (Date.now() + seconds * 1000 < deadline) {
     await sleep(seconds * 1000, undefined, { signal })
@@ -112,46 +118,8 @@ export async function authorize(session, sleep = delay) {
       return session.commit({ kind: 'grant', payload: { origin, via: 'device', ...grant } })
     }
     if (result.status === 'expired') break
-    if (result.status === 'denied') throw new SignInError('QuPai sign-in denied. Run /qupilot login to try again.')
-    throw new SignInError('Unexpected QuPai authorization. Run /qupilot login.')
+    if (result.status === 'denied') throw new SignInError('QuPai sign-in denied.', true)
+    throw new SignInError('Unexpected QuPai authorization.', true)
   }
-  throw new SignInError('QuPai sign-in expired. Run /qupilot login.')
-}
-
-export const flow = {
-  key: account, label: 'QuPilot · QuPai',
-  methods: [
-    { id: 'device', label: 'Sign in with QuPai in your browser' },
-    { id: 'cli', label: 'Use an existing QuPai CLI browser sign-in' },
-  ],
-  run: session => authorize(session),
-}
-
-// The optional display name is for the account panel only. Leave it blank
-// when an older deployment has no profile endpoint, or the name is private.
-export async function accountSummary(credentials, signal) {
-  const record = await credentials.readRecord(account)
-  const grant = await memberFromRecord(record)
-  if (!grant) throw new SignInError('Sign in to QuPai with /qupilot login.')
-  const result = { via: record.payload.via }
-  if (grant.expiresAt) result.expiresAt = new Date(grant.expiresAt).toISOString()
-  try {
-    const response = await fetch(origin + '/v1/me', {
-      method: 'GET', cache: 'no-store', redirect: 'error',
-      headers: { Accept: 'application/json', Authorization: 'Bearer ' + grant.secret },
-      signal: AbortSignal.any([AbortSignal.timeout(3500), signal].filter(Boolean)),
-    })
-    if (response.ok) {
-      const name = (await response.json())?.user?.display_name
-      if (typeof name === 'string' && name.trim() && name.length <= 64 &&
-          !/[@\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]|qpk_|Bearer |https?:/i.test(name)) {
-        result.displayName = name.trim()
-      }
-    }
-  } catch { /* A profile label is optional and never required for a simulation. */ }
-  signal?.throwIfAborted()
-  if ((await currentMember(credentials))?.secret !== grant.secret) {
-    throw new SignInError('QuPai sign-in changed. Check /qupilot status.')
-  }
-  return result
+  throw new SignInError('QuPai sign-in expired.', true)
 }

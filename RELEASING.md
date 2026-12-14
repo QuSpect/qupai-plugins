@@ -1,57 +1,64 @@
 # Releasing QuPilot
 
-The npm package is `@quspect/qupilot`. Its first release is **0.1.0**. This repository does not publish on push or tag. An npm administrator publishes a reviewed artifact manually.
+The first npm version of `@quspect/qupilot` is **0.1.0**. An npm administrator publishes one reviewed archive for DSH Web, Codex and Claude Code. A Git push or tag does not publish this package.
 
-## 1. Prepare a candidate
+## 1. Build and inspect the candidate
 
-Use a clean checkout of the intended commit with Node.js 24 and npm 11. Run all commands from the repository root. Make sure the version in `package.json` and the root package entries in `package-lock.json` agree. For a later release, update the version and example tarball names before review.
+Use a clean checkout of the intended commit with Node.js 24 and npm 11. For later releases update both package manifests, the lockfile root entry and the example tarball names.
 
 ```sh
 npm ci --ignore-scripts
 npm test
 npm pack
-```
-
-`npm pack` builds `client.js` through the prepack script. It creates `quspect-qupilot-0.1.0.tgz` for the initial release. Inspect the file list and record the archive digest.
-
-```sh
 tar -tzf quspect-qupilot-0.1.0.tgz
 shasum -a 256 quspect-qupilot-0.1.0.tgz
 ```
 
-The tarball should contain one DSH bundle and its CLI, the compiled Web client, login and MCP adapters, icon and locales, prompt, seven skill directories, 74 algorithm notes, documentation, license and notices. Exclude development dependencies, generated test output, credentials, private service code and SDK implementation files.
+The build creates `client.js` for DSH, `dist/qupilot-mcp.cjs` for the other two clients and `dist/THIRD-PARTY-NOTICES.txt` for bundled dependencies. Verify the CLI, three adapters, shared modules, DSH metadata and icon, prompts, seven skills, 74 algorithm notes, documentation, license and notices. Exclude private server or SDK implementations, credentials, machine paths, test output and development dependencies.
 
-## 2. Smoke-test the archive
+## 2. Test the exact archive
 
-Test in an isolated DSH home. The example below runs in a subshell so the temporary setting does not persist.
+Use a disposable OS user or independent test homes for all three clients. Run from the archive directory. Use a separate trusted test workspace for client sessions. Signing in, using a model and running tools may consume account resources.
 
 ```sh
-(
-  export DSH_HOME="$(mktemp -d)"
-  dsh plugin --profile web add "$PWD/quspect-qupilot-0.1.0.tgz"
-  dsh web --dump-config
-)
+archive="$PWD/quspect-qupilot-0.1.0.tgz"
+dsh plugin --profile web add "$archive"
+dsh web --dump-config
+npx --yes --package="$archive" qupilot install codex
+npx --yes --package="$archive" qupilot install claude
+codex plugin list --marketplace quspect-local --json
+claude plugin details qupilot
+claude plugin validate "$HOME/.qupilot/marketplaces/claude/plugins/qupilot" --json
 ```
 
-Check that `qupilot` and `qupilot-skills` appear once each. In an isolated Web session test the QuPilot account dialog, a Bell circuit and a follow-up with an X gate. Verify that charts precede the final text and survive reload. Use a test account if connecting to QuPai. Online model and tool usage may incur costs.
+- Verify exactly one `qupilot` and `qupilot-skills` in DSH. Both native plugins should be enabled under `qupilot@quspect-local` with seven skills and one `quspect` MCP server. Check a repeat install and a restart without the npx cache.
+- Check the signed-out state, browser approval with the matching client label and tool discovery. Use the DSH panel or run `npx --yes --package="$archive" qupilot login codex` and repeat for `claude`. Inspect `status` without copying keys or approval codes into chat or logs.
+- Run the Bell and Bell-plus-X examples from [README.md](README.md) in each client. DSH should show cards above the final text on initial display and replay. Open the two native previews offline. Verify counts, frequency denominator, error bars, zoom and exports.
+- Disconnect one client. Confirm that further calls require sign-in there and that other sessions remain connected. Revoke test keys through QuPai when done.
+- Test the DSH migration separately with an old local preview and its archive. Keep the original archive available for rollback.
 
-## 3. Administrator publication
+## 3. Publish manually
 
-Confirm npm organization access for `@quspect` and run `npm whoami` in the administrator's own terminal. Verify that the intended version is unpublished and that the release owner permits public distribution of the reviewed files. Never commit an npm token or send a one-time code to another person.
+Confirm access to `@quspect` with `npm whoami` in the administrator's terminal. Verify the chosen version is unpublished and the release owner approves public distribution. Match the SHA-256 digest to the tested candidate. Never share a one-time code or commit an npm token.
 
-Publish the exact artifact that passed the checks. For the initial stable release the administrator runs
+For the initial stable release, the administrator runs
 
 ```sh
 npm publish ./quspect-qupilot-0.1.0.tgz --access public --tag latest
 ```
 
-For a beta, use a prerelease version such as `0.1.1-beta.1` and the `beta` tag together. DSH uses the version to identify prereleases. See [npm publish](https://docs.npmjs.com/cli/v11/commands/npm-publish/) and [npm distribution tags](https://docs.npmjs.com/cli/v11/commands/npm-dist-tag/).
+For a later beta, use a prerelease version such as `0.1.1-beta.1` and the `beta` tag together. See [npm publish](https://docs.npmjs.com/cli/v11/commands/npm-publish/) and [distribution tags](https://docs.npmjs.com/cli/v11/commands/npm-dist-tag/).
 
-## 4. Verify the registry release
+## 4. Verify registry installation
+
+In new test profiles with no local preview installed, run
 
 ```sh
 npm view @quspect/qupilot@0.1.0 version dist.integrity bin
 npx @quspect/qupilot@0.1.0 --version
+npx @quspect/qupilot@latest install dsh
+npx @quspect/qupilot@latest install codex
+npx @quspect/qupilot@latest install claude
 ```
 
-Use a clean Web profile to test `npx @quspect/qupilot@latest install`. Verify the installed version and that DSH saved a registry dependency. The CLI passes its own exact version to the DSH plugin manager. An existing preview profile requires the explicit `migrate` command. Publish a new patch version for any corrections.
+Confirm DSH saved a registry dependency, the two local marketplaces each reference the tested release, and all three clients pass the checks above. Publish a new patch version for corrections.

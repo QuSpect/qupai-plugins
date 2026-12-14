@@ -1,7 +1,7 @@
 {
   "name": "@quspect/qupilot",
   "version": "0.1.0",
-  "description": "QuPilot for DeepSeek Harness with QuPai sign-in, QuSpect skills and hosted simulation",
+  "description": "QuPilot for DeepSeek Harness Web, Codex and Claude Code with QuPai sign-in and QuSpect quantum simulations",
   "license": "SEE LICENSE IN LICENSE",
   "repository": {
     "type": "git",
@@ -20,7 +20,7 @@
     "dsh": "^0.3.0-rc.1"
   },
   "exports": {
-    ".": "./index.js",
+    ".": "./adapters/dsh/index.js",
     "./client": "./client.js",
     "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json",
@@ -28,13 +28,20 @@
   },
   "files": [
     "bin/qupilot.mjs",
-    "account.js",
+    "adapters/dsh/*.js",
+    "adapters/dsh/prompt.md",
+    "adapters/codex",
+    "adapters/claude",
+    "adapters/native/install.js",
+    "adapters/native/account.js",
+    "adapters/native/session.js",
+    "adapters/native/storage.js",
+    "shared",
+    "dist/qupilot-mcp.cjs",
+    "dist/THIRD-PARTY-NOTICES.txt",
     "client.js",
     "cordis.patch.yml",
-    "figure-data.js",
-    "gateway.js",
     "icon.svg",
-    "index.js",
     "locale",
     "prompts",
     "skills",
@@ -55,14 +62,19 @@
     }
   },
   "scripts": {
-    "build": "node scripts/build-client.mjs",
+    "build": "node scripts/build-client.mjs && node scripts/build-mcp.mjs",
+    "pretest": "npm run build",
     "test": "node --test",
-    "prepack": "node scripts/build-client.mjs"
+    "prepack": "npm run build"
   },
   "dependencies": {
     "@modelcontextprotocol/client": "2.2.0"
   },
   "optionalDependencies": {
     "@resvg/resvg-js": "2.6.2"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/server": "2.2.0",
+    "esbuild": "0.28.2"
   }
 }

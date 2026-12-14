@@ -1,6 +1,6 @@
 ## 可用的量子工具(何时调哪个)
 
-- `render_circuit_svg(code)` 保存线路图、源码和可用的导出。dsh Web 会在本次结果说明前显示可放大的线路图和源码。
+- `render_circuit_svg(code)` 保存线路图、源码和可用的导出。在简短解读前给出图表或本地预览链接。
   需要分析时，只读取返回的源码或 QASM 路径。
 
 - `run_sampling(code 或 qasm, shots, seed?, parameters?, label?)` — 理想采样,拿 counts。**答前用它验证输出分布符合预期**(如 Grover 应集中在目标态)。`code` 和 `qasm` 二选一。`counts` 只留最高频的 4096 种结果,并列的按 seed 取舍:`distinct_outcomes` 是真实种数,`truncated` 为真时 counts 之和小于 shots,`check_distribution` / `compare_distributions` 会拒绝,先减 shots 或比特,或比较至多 12 比特的边缘分布。超过 12 比特且恰好 4096 个键的输入看上去就是截断结果,`truncated` 为假时要把这次运行的 shots 一起传给这两个工具才放行。

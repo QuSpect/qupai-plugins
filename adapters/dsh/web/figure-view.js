@@ -1,5 +1,5 @@
 import { figureEvents } from './figures.js'
-import { distribution, tableText } from './distribution.js'
+import { distribution, tableText } from '../../../shared/distribution.js'
 
 const icons = {
   copy: 'M9 9h11v11H9z M5 15H4V4h11v1',

@@ -1,104 +1,64 @@
 #!/usr/bin/env node
-// Install the same version that npx selected, through DSH's own plugin manager.
-// Do not copy credentials or link DSH to the temporary npx cache.
-import { readFileSync, realpathSync, statSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { join, resolve } from 'node:path'
-import { spawnSync } from 'node:child_process'
+import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import manifest from '../package.json' with { type: 'json' }
+import { install as installDsh } from '../adapters/dsh/install.js'
+import { codex } from '../adapters/codex/index.js'
+import { claude } from '../adapters/claude/index.js'
+import { installNative } from '../adapters/native/install.js'
+import { clientLabel, loginCommand } from '../adapters/native/session.js'
+import { manageAccount } from '../adapters/native/account.js'
 
-const legacyPackages = ['@quspect/dsh-quspect', '@qupai/dsh-qupilot']
-const { name, version } = manifest
-const target = name + '@' + version
-const json = file => JSON.parse(readFileSync(file, 'utf8'))
+const help = [
+  'QuPilot ' + manifest.version + ' · QuSpect for DSH Web, Codex and Claude Code',
+  '  install [dsh|codex|claude]   Install or update one client (default: dsh).',
+  '  migrate [dsh]               Replace a local DSH preview and retain its sign-in.',
+  '  login codex|claude [--cli]  Approve in QuPai or explicitly reuse a QuPai CLI sign-in.',
+  '  status codex|claude         Check authorization and QuSpect tool discovery.',
+  '  logout codex|claude         Disconnect only the chosen client locally.',
+  'Stop DSH Web before changing its profile. In DSH use /qupilot login, status or logout.',
+].join('\n')
 
-function home() {
-  const path = process.env.DSH_HOME?.trim() || '~/.dsh'
-  return resolve(path === '~' || path.startsWith('~/') ? join(homedir(), path.slice(1)) : path)
-}
-
-function profile(directory) {
-  try { return json(join(directory, 'package.json')) }
-  catch (error) {
-    if (error.code === 'ENOENT') return {}
-    throw new Error('Cannot read the DSH Web profile manifest.')
+export function parse(args) {
+  const [action, target, flag] = args
+  if (!args.length || (args.length === 1 && ['help', '--help', '-h'].includes(action))) return { help }
+  if (args.length === 1 && action === '--version') return { help: manifest.version }
+  if (['install', 'migrate'].includes(action) && args.length <= 2) {
+    if (args.length === 1 || target === 'dsh') return { action, target: 'dsh' }
+    if (action === 'install' && ['codex', 'claude'].includes(target)) return { action, target }
   }
+  if (['login', 'status', 'logout'].includes(action) && ['codex', 'claude'].includes(target)
+    && (args.length === 2 || (action === 'login' && args.length === 3 && flag === '--cli'))) {
+    return { action, target, cli: flag === '--cli' }
+  }
+  throw new Error('Invalid command or client. Run qupilot --help.')
 }
 
-function dsh(...args) {
-  const result = spawnSync('dsh', ['plugin', '--profile', 'web', ...args], {
-    stdio: 'inherit', shell: false, windowsHide: true,
-  })
-  if (result.error?.code === 'ENOENT') throw new Error('Install DeepSeek Harness and make dsh available on PATH.')
-  if (result.status !== 0) throw new Error('DSH could not ' + args[0] + ' the package. Review its output above.')
-}
-
-function migration(action, dir, before) {
-  const deps = before.dependencies ?? {}
-  const found = legacyPackages.filter(id => Object.hasOwn(deps, id))
+export async function main(args) {
+  const { help, action, target, cli } = parse(args)
+  if (help) return help
+  if (target === 'dsh') {
+    const version = installDsh(action)
+    return 'QuPilot ' + version + ' installed. Start dsh web and open QuPilot to connect to QuPai.'
+  }
   if (action === 'install') {
-    if (found.length) throw new Error('An earlier plugin is installed. Stop DSH Web and run qupilot migrate to replace it.')
-    return
+    const version = installNative(target === 'codex' ? codex : claude)
+    return 'QuPilot ' + version + ' installed for ' + clientLabel(target)
+      + '. Start a new session. To sign in, run:\n' + loginCommand(target)
   }
-  if (action !== 'migrate') throw new Error('Use qupilot install or qupilot migrate.')
-  if (!found.length) throw new Error('No legacy installation found. Use qupilot install.')
-  const id = found[0]
-  const spec = deps[id]
-  if (found.length !== 1 || deps[name] || !spec.startsWith('file:') || !spec.endsWith('.tgz') ||
-      before.dsh?.profile?.bundles?.filter(n => n === id).length !== 1) {
-    throw new Error('Migration requires exactly one active legacy plugin installed from a local archive.')
-  }
-  const archive = resolve(dir, spec.slice(5))
-  try {
-    if (!statSync(archive).isFile()) throw new Error()
-  } catch { throw new Error('Restore the original plugin archive before migrating. No change made.') }
-  return { id, archive }
-}
-
-export function install(action, base = home(), invoke = dsh) {
-  const dir = join(base, 'profiles', 'web')
-  const prior = migration(action, dir, profile(dir))
-  if (prior) invoke('remove', prior.id)
-  try {
-    invoke('add', target)
-    const current = profile(dir)
-    const installed = json(join(dir, 'node_modules', name, 'package.json'))
-    const enabled = current.dsh?.profile?.bundles ?? []
-    if (installed.name !== name || installed.version !== version || !current.dependencies?.[name] ||
-        enabled.filter(n => n === name).length !== 1 ||
-        legacyPackages.some(id => current.dependencies[id] || enabled.includes(id))) {
-      throw new Error('The QuPilot profile did not pass verification.')
-    }
-  } catch (error) {
-    if (!prior) throw error
-    try {
-      if (profile(dir).dependencies?.[name]) invoke('remove', name)
-      invoke('add', prior.archive)
-      const restored = profile(dir)
-      if (!restored.dependencies?.[prior.id] || !restored.dsh?.profile?.bundles?.includes(prior.id)) throw new Error()
-    } catch {
-      throw new Error('Migration failed and the old plugin could not be restored. Reinstall the original archive.')
-    }
-    throw new Error('Migration failed. The original plugin has been restored.')
-  }
-  return version
-}
-
-function main(args) {
-  if (args.length === 1 && args[0] === '--version') return console.log(version)
-  if (!args.length || (args.length === 1 && ['help', '--help', '-h'].includes(args[0]))) {
-    console.log('QuPilot ' + version + ' for DSH Web\n  install     Add or update QuPilot from the registry.\n  migrate     Replace a local QuSpect or QuPilot preview, retaining the QuPai grant.\nStop DSH Web before changing the profile.')
-    return
-  }
-  if (args.length !== 1) throw new Error('Use qupilot install or qupilot migrate.')
-  console.log('QuPilot ' + install(args[0]) + ' installed. Start dsh web and open QuPilot to connect to QuPai.')
+  const controller = new AbortController()
+  const cancel = () => controller.abort()
+  process.once('SIGINT', cancel)
+  try { return await manageAccount(action, target, { cli, signal: controller.signal }) }
+  finally { process.off('SIGINT', cancel) }
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  try { main(process.argv.slice(2)) }
+  try { console.log(await main(process.argv.slice(2))) }
   catch (error) {
-    console.error('QuPilot: ' + (error.code ? 'Local operation failed (' + error.code + ').' : error.message))
+    const message = error.code ? 'Local operation failed (' + error.code + ').'
+      : error instanceof SyntaxError ? 'Invalid local configuration.' : error.message
+    console.error('QuPilot: ' + message)
     process.exitCode = 1
   }
 }

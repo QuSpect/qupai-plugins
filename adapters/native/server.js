@@ -1,0 +1,59 @@
+import { watchFile, unwatchFile } from 'node:fs'
+import { Server } from '@modelcontextprotocol/server'
+import manifest from '../../package.json' with { type: 'json' }
+import { grants } from './storage.js'
+import { loginHelp, remote, safeReason } from './session.js'
+import { present } from './artifacts.js'
+
+const statusName = 'qupilot_status'
+const message = (text, isError = false) => ({ content: [{ type: 'text', text }], ...(isError ? { isError } : {}) })
+
+// Low-level MCP handlers let the remote service own the input schemas and
+// expose exactly the reviewed subset. No generic forwarder, local shell,
+// account-reading tool, login or tool execution is triggered at startup.
+export function createBridge(target, { instructions, template, home, credentials = grants(target, home) }) {
+  const connection = remote(target, credentials)
+  const server = new Server({ name: 'QuPilot', version: manifest.version }, {
+    capabilities: { tools: { listChanged: true } }, instructions,
+  })
+  const change = async () => {
+    await connection.refreshGrant()
+    void server.sendToolListChanged().catch(() => {})
+  }
+  if (credentials.file) watchFile(credentials.file, { persistent: false, interval: 2000 }, change)
+  server.onclose = () => {
+    if (credentials.file) unwatchFile(credentials.file, change)
+    connection.reset()
+  }
+  async function discover() {
+    try {
+      const catalog = await connection.catalog()
+      return catalog ? { catalog } : { reason: loginHelp(target) }
+    } catch (error) { return { reason: safeReason(error, target) } }
+  }
+  server.setRequestHandler('tools/list', async () => {
+    const { catalog, reason } = await discover()
+    if (!catalog) {
+      return { tools: [{
+        name: statusName, description: 'Check QuPilot availability. ' + reason,
+        inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+      }] }
+    }
+    return { tools: [...catalog.values()].map(({ name, description, inputSchema }) => ({ name, description, inputSchema })) }
+  })
+  server.setRequestHandler('tools/call', async (request, ctx) => {
+    const { name, arguments: args = {} } = request.params
+    const { catalog, reason } = await discover()
+    if (name === statusName) return message(reason || 'QuSpect connected. Refresh your tool list.')
+    if (!catalog) return message(reason, true)
+    const tool = catalog.get(name)
+    if (!tool) return message('This operation is unavailable in QuPilot.', true)
+    try {
+      const result = await tool.invoke(args, ctx.mcpReq.signal)
+      return await present(name, args, result, { template, home })
+    } catch (error) {
+      return message(safeReason(error, target) + ' Do not automatically repeat a computation.', true)
+    }
+  })
+  return server
+}

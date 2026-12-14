@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
-import { install } from '../bin/qupilot.mjs'
+import { install } from '../adapters/dsh/install.js'
 import manifest from '../package.json' with { type: 'json' }
 
 const target = manifest.name + '@' + manifest.version

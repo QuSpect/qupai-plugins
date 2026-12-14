@@ -215,4 +215,4 @@ print("wrote bell.svg noisy.svg compare.svg counts.png")
 
 - 这些都能在无显示环境用:SVG 是纯文本;matplotlib 无显示时用 Agg(必要时先 `matplotlib.use("Agg")`)。
   `qc.draw()` 给文本线路图。
-用 `present` 交付保存的图表。
+通过客户端交付保存的图表。

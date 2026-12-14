@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'nonce-%%NONCE%%'; base-uri 'none'; form-action 'none'">
+  <title>QuPilot · QuSpect</title>
+  <style>
+    :root{color-scheme:light dark;--ink:#162943;--muted:#52677f;--paper:white;--canvas:#f2f6fc;--edge:#dce5ef;--bar:#1683ff;--tint:#e6f2ff}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--canvas);color:var(--ink);font:15px/1.6 system-ui,-apple-system,sans-serif}
+    main{width:min(1080px,94vw);margin:5vh auto}
+    header,nav,.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between;margin:0 0 20px}
+    strong{font-size:21px;display:flex;align-items:center;gap:7px}span{color:var(--muted)}
+    article{background:var(--paper);padding:clamp(15px,3vw,34px);border:1px solid var(--edge);border-radius:18px}
+    h1{font-size:clamp(20px,3vw,27px);letter-spacing:-.025em;line-height:1.4;margin:0;overflow-wrap:anywhere}
+    p{margin:5px 0 16px;color:var(--muted);overflow-wrap:anywhere}
+    nav{margin:16px 0;justify-content:space-between}
+    button,a,select{font:inherit;font-size:14px;background:var(--paper);border:1px solid var(--edge);border-radius:8px;padding:6px 12px;color:var(--ink);cursor:pointer;text-decoration:none}
+    a:hover,button:hover,button[aria-pressed=true]{background:var(--tint);border-color:var(--bar)}label{display:flex;gap:4px;align-items:center}
+    #view{overflow:auto;max-height:74vh;min-height:120px;border-top:1px solid var(--edge);padding:12px 0}
+    #view img{display:block;background:white;border-radius:8px;max-width:none;margin:0 auto}
+    table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+    td,th{text-align:right;padding:9px 8px;font-size:14px;white-space:nowrap}
+    th{color:var(--muted);font-weight:550;background:var(--paper);position:sticky;top:0;z-index:1}
+    td:first-child,th:first-child{text-align:left}td:first-child{font:14px ui-monospace,monospace}
+    td:nth-child(2){width:100%;min-width:92px}.track{position:relative;height:19px}
+    .bar{height:100%;background:var(--bar);border-radius:2px 5px 5px 2px}
+    .interval{position:absolute;top:4px;height:11px;border-inline:2px solid var(--ink)}
+    .interval:before{content:"";display:block;border-top:2px solid var(--ink);margin:4px 0}
+    tbody tr:nth-child(odd){background:var(--canvas)}
+    footer{margin:14px 0;color:var(--muted);font-size:13px}
+    @media(prefers-color-scheme:dark){:root{--ink:#e9f2ff;--paper:#172334;--canvas:#101925;--muted:#afc2d9;--edge:#35465c;--tint:#253c57;--bar:#54a5ff}}
+    @media(max-width:560px){main{margin:3vh auto}td,th{padding:7px 4px;font-size:12px}a,button{padding:6px 8px}}
+  </style>
+</head>
+<body>
+<main>
+<header><strong><img width="28" height="28" src="%%ORBIT%%" alt="">QuPilot <span>· QuSpect</span></strong><div id="links" class="controls"></div></header>
+<article>
+  <h1></h1><p id="info"></p>
+  <nav><div id="mode" class="controls"></div><div id="actions" class="controls"></div></nav>
+  <div id="view"></div>
+</article>
+<footer></footer>
+</main>
+<script nonce="%%NONCE%%">
+  /* qupilot:distribution */
+  const data = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob('%%PAYLOAD%%'), c => c.charCodeAt(0))))
+  const zh = navigator.language.toLowerCase().startsWith('zh')
+  const tr = (en, cn) => zh ? cn : en
+  document.documentElement.lang = zh ? 'zh-CN' : 'en'
+  const select = selector => document.querySelector(selector)
+  function add(parent, tag, text) {
+    const el = document.createElement(tag)
+    if (text != null) el.textContent = text
+    parent.appendChild(el)
+    return el
+  }
+  function button(container, label, onClick) {
+    const b = add(select(container), 'button', label)
+    b.addEventListener('click', onClick)
+    return b
+  }
+  const view = select('#view')
+  for (const filename of data.files) {
+    const a = add(select('#links'), 'a', filename)
+    a.href = './' + filename
+    a.download = filename
+  }
+  if (data.image) {
+    select('h1').textContent = tr('Quantum circuit', '量子线路')
+    select('#info').textContent = tr('QuSpect circuit diagram', 'QuSpect 线路图')
+    const image = add(view, 'img')
+    image.src = 'data:image/svg+xml;base64,' + data.image
+    image.alt = select('h1').textContent
+    let zoom = 100
+    const scale = add(select('#mode'), 'span')
+    function setScale(n) {
+      zoom = Math.max(25, Math.min(n, 600))
+      const ratio = image.naturalWidth / image.naturalHeight || 1
+      const fit = Math.min(view.clientWidth, Math.max(230, window.innerHeight - 390) * ratio)
+      image.style.width = Math.round(fit * zoom / 100) + 'px'
+      scale.textContent = zoom + '%'
+    }
+    button('#actions', '−', () => setScale(zoom - 25))
+    button('#actions', tr('Fit', '适应窗口'), () => setScale(100))
+    button('#actions', '+', () => setScale(zoom + 25))
+    image.addEventListener('load', () => setScale(zoom))
+    window.addEventListener('resize', () => setScale(zoom))
+    setScale(100)
+    select('footer').textContent = tr('Zoom or scroll to inspect gates. Exports are in the same folder.', '缩放或滚动查看各个量子门。导出文件保存在同一目录。')
+  } else {
+    const { rows, shots, total, partial, noisy, seed, label, circuit } = data.sample
+    const title = noisy ? tr('Noisy sampling', '噪声采样') : tr('Measurement distribution', '测量分布')
+    select('h1').textContent = label || circuit || title
+    select('#info').textContent = [label || circuit ? title : null, shots.toLocaleString() + tr(' shots', ' 次采样'),
+      seed == null ? null : tr('Seed ', '种子 ') + seed, partial ? tr('Partial results ', '部分结果 ') + total + '/' + shots : null].filter(Boolean).join(' · ')
+    let logarithmic = false, byState = false, errors = false
+    const table = add(view, 'table')
+    const head = add(add(table, 'thead'), 'tr')
+    for (const text of [tr('State','状态'), '', tr('Counts','计数'),tr('Frequency','频率')]) add(head,'th',text)
+    const body = add(table, 'tbody')
+    const order = button('#mode',tr('Sort by state','按状态排序'), () => { byState = !byState; draw() })
+    const log = button('#actions',tr('Log scale','对数刻度'), () => { logarithmic = !logarithmic; draw() })
+    const intervals = button('#actions',tr('Error bars','误差棒'), () => { errors = !errors; draw() })
+    function draw() {
+      order.setAttribute('aria-pressed', String(byState))
+      log.setAttribute('aria-pressed', String(logarithmic))
+      intervals.setAttribute('aria-pressed', String(errors))
+      const axis = distribution(data.sample, false, logarithmic, errors)
+      body.replaceChildren()
+      for (const [state,n] of byState ? [...rows].sort(([a],[b])=>a.localeCompare(b)) : rows) {
+        const row = add(body, 'tr')
+        add(row,'td',state)
+        const { ratio, low, high, sigma } = axis.bar(n)
+        const track = add(add(row,'td'),'div')
+        track.className = 'track'
+        const bar = add(track,'div')
+        bar.className = 'bar'
+        bar.style.width = 100 * ratio + '%'
+        bar.title = state + ' · ' + n + '/' + shots
+        if (errors && sigma > 0) {
+          const interval = add(track, 'div')
+          interval.className = 'interval'
+          interval.style.left = 100 * low + '%'
+          interval.style.width = 100 * (high - low) + '%'
+          interval.title = n + ' ± ' + sigma.toFixed(2)
+        }
+        add(row,'td',n.toLocaleString())
+        add(row,'td',(100*n/shots).toFixed(3) + '%')
+      }
+      select('footer').textContent = tr('Frequencies use all shots. The first bit is classical bit 0.', '频率以全部采样次数为分母。最左侧为经典位 0。')
+        + (logarithmic ? tr(' Bars show counts on a log scale.', ' 条形长度按计数的对数刻度显示。') : '')
+        + (errors ? tr(' Error bars show one estimated binomial standard deviation.', ' 误差棒表示按二项分布估计的一个标准差。') : '')
+    }
+    draw()
+  }
+</script>
+</body></html>

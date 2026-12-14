@@ -3,11 +3,10 @@ name: ising-optimization
 description: Build and verify QUBO and Ising models, constraints, penalties and feasible solutions.
 ---
 
-只加载本次任务需要的 QuSpect 工具。若工具已在当前清单中，可直接使用。用户同时要画图和采样时，先调用
-`mcp__quspect__load_tools({"tools":["render_circuit_svg","run_sampling"]})`，
-再调用 `mcp__quspect__render_circuit_svg` 和 `mcp__quspect__run_sampling`。
-下文使用工具短名。不要在终端中运行 MCP 工具。未登录时，请用户点击 QuPilot 登录 QuPai，
-或输入 `/qupilot login`，不要索取或读取密钥。引用文件的相对路径从本技能所在的目录起算。
+通过当前客户端提供的 QuSpect 工具执行操作。下文使用工具短名。用户同时要画图和采样时，
+对同一条线路先调用 `render_circuit_svg`，再调用 `run_sampling`，先展示结果再简要解读。
+未登录时，引导用户在客户端指定的入口完成 QuPai 授权，不要在对话中索取或读取密钥、密码或授权码。
+引用文件的相对路径从本技能所在的目录起算。
 
 # QUBO / Ising 组合优化(solve_qubo / solve_ising 工具)
 
@@ -18,7 +17,7 @@ description: Build and verify QUBO and Ising models, constraints, penalties and 
 
 ## 场景配方
 
-下列场景的编码、规模红线、完整小例子和验证清单都在 `references/`。建模前用 `read` 读
+下列场景的编码、规模红线、完整小例子和验证清单都在 `references/`。建模前读取
 `references/<文件>`。Max-Cut 见
 `skill({"name":"max-cut"})`。
 
@@ -161,7 +160,7 @@ description: Build and verify QUBO and Ising models, constraints, penalties and 
 CNM 贪心社区划分、MaxCut 割值与 ≤20 点向量化穷举也有纯 numpy 配方(每个都真跑过),在
 `references/graph-generation.md`——别自己写朴素配对模型,d≥5 几乎必出重边。
 
-需要图示时在工作区绘图，保留全部节点、边、原始权重和分组，核对标签后用 `present` 交付。
+需要图示时在工作区绘图，保留全部节点、边、原始权重和分组，核对标签后通过客户端交付。
 
 ## 与变分工具的分工
 

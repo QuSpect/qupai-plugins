@@ -1,4 +1,4 @@
-// Shared by the DSH host and the bundled client. Render only the self-contained
+// Shared by all three clients. Render only the self-contained
 // SVG vocabulary produced by QuSpect. Never insert an SVG into the page DOM.
 const byteLength = value => new TextEncoder().encode(value).byteLength
 export function inlineCircuit(svg) {
