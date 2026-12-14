@@ -3,7 +3,7 @@
 [![npm](https://img.shields.io/npm/v/%40quspect%2Fqupilot)](https://www.npmjs.com/package/@quspect/qupilot)
 [![License](https://img.shields.io/badge/license-Apache--2.0-green)](https://github.com/QuSpect/qupilot-plugin/blob/main/LICENSE)
 
-[简体中文](README.zh-CN.md) · [Source](https://github.com/QuSpect/qupilot-plugin) · [Release checklist](https://github.com/QuSpect/qupilot-plugin/blob/main/RELEASING.md)
+[简体中文](https://github.com/QuSpect/qupilot-plugin/blob/main/docs/README.zh-CN.md) · [Source](https://github.com/QuSpect/qupilot-plugin) · [Release checklist](https://github.com/QuSpect/qupilot-plugin/blob/main/RELEASING.md)
 
 QuPilot brings quantum circuit design, simulation and optimization with [QuSpect](https://pypi.org/project/quspect/) to **DeepSeek Harness (DSH) Web, Codex and Claude Code**. You keep the model and the conversation of the client you already use.
 
@@ -140,10 +140,10 @@ npm test
 npm pack
 ```
 
-`npm pack` builds `client.js` for DSH and `dist/` for Codex and Claude Code, and writes `quspect-qupilot-0.1.2.tgz`. To try that archive before a release:
+`npm pack` builds `client.js` for DSH and `dist/` for Codex and Claude Code, and writes `quspect-qupilot-0.1.3.tgz`. To try that archive before a release:
 
 ```sh
-archive="$PWD/quspect-qupilot-0.1.2.tgz"
+archive="$PWD/quspect-qupilot-0.1.3.tgz"
 
 # DSH Web, in a clean profile
 dsh plugin --profile web add "$archive"

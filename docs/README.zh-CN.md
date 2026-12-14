@@ -3,7 +3,7 @@
 [![npm](https://img.shields.io/npm/v/%40quspect%2Fqupilot)](https://www.npmjs.com/package/@quspect/qupilot)
 [![License](https://img.shields.io/badge/license-Apache--2.0-green)](https://github.com/QuSpect/qupilot-plugin/blob/main/LICENSE)
 
-[English](README.md) · [源代码](https://github.com/QuSpect/qupilot-plugin) · [发版流程](https://github.com/QuSpect/qupilot-plugin/blob/main/RELEASING.md)
+[English](https://github.com/QuSpect/qupilot-plugin#readme) · [源代码](https://github.com/QuSpect/qupilot-plugin) · [发版流程](https://github.com/QuSpect/qupilot-plugin/blob/main/RELEASING.md)
 
 QuPilot 把基于 [QuSpect](https://pypi.org/project/quspect/) 的量子线路设计、模拟和优化带到 **DeepSeek Harness (DSH) Web、Codex 和 Claude Code**。你继续使用各客户端自己的模型和对话。
 
@@ -140,10 +140,10 @@ npm test
 npm pack
 ```
 
-`npm pack` 生成 DSH 用的 `client.js`、Codex 和 Claude Code 用的 `dist/`，并写出 `quspect-qupilot-0.1.2.tgz`。发版前可以这样试用该安装包：
+`npm pack` 生成 DSH 用的 `client.js`、Codex 和 Claude Code 用的 `dist/`，并写出 `quspect-qupilot-0.1.3.tgz`。发版前可以这样试用该安装包：
 
 ```sh
-archive="$PWD/quspect-qupilot-0.1.2.tgz"
+archive="$PWD/quspect-qupilot-0.1.3.tgz"
 
 # DSH Web，使用干净的配置
 dsh plugin --profile web add "$archive"
