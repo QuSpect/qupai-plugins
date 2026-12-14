@@ -1,0 +1,48 @@
+.qp-launch, .qp-account {
+  --qp-dim: var(--dsw-alias-label-secondary, color-mix(in srgb, currentColor 72%, transparent));
+  --qp-line: var(--dsw-alias-border-l2, color-mix(in srgb, currentColor 15%, transparent));
+  --qp-soft: var(--dsw-alias-interactive-bg-hover, color-mix(in srgb, currentColor 6%, transparent));
+  color: var(--dsw-alias-label-primary, CanvasText);
+}
+.qp-launch, .qp-account button, .qp-account a {
+  display: inline-flex; justify-content: center; align-items: center; flex: none; gap: 6px; cursor: pointer;
+  background: transparent; font: inherit; text-decoration: none; padding: 7px 12px; border-radius: 9px;
+  color: inherit; border: 1px solid var(--qp-line); white-space: nowrap;
+}
+button.qp-launch {
+  border: 0; padding: 4px 7px; font-size: 13px; font-weight: 500; color: var(--dsw-alias-label-primary, CanvasText);
+}
+.qp-launch:hover, .qp-account button:hover { background: var(--qp-soft) }
+.qp-account:focus-visible, .qp-account :focus-visible, .qp-launch:focus-visible { outline: 2px solid #1683ff; outline-offset: 2px }
+dialog.qp-account {
+  box-sizing: border-box; width: min(410px, calc(100vw - 32px)); max-height: 90dvh; margin: auto;
+  padding: 20px 24px 24px; border: 1px solid var(--qp-line); border-radius: 19px;
+  background: var(--dsw-alias-bg-layer-1, var(--dsw-alias-bg-base, Canvas));
+  font-size: 14px; line-height: 1.55; box-shadow: 0 16px 80px #0003; overflow-y: auto;
+}
+.qp-account::backdrop { background: rgb(0 0 0 / 24%) }
+.qp-account .qp-head, .qp-account .qp-actions, .qp-account dl div, .qp-account .qp-heading { display: flex; align-items: center; gap: 9px }
+.qp-account .qp-head { font-size: 17px; font-weight: 600; margin-bottom: 20px }
+.qp-account .qp-close { margin-left: auto; width: 28px; height: 28px; font-size: 23px; line-height: 1; font-weight: 400; color: var(--qp-dim); border: 0 }
+.qp-account .qp-heading, .qp-account dl div { justify-content: space-between }
+.qp-account strong { font-size: 16px; font-weight: 600; overflow-wrap: anywhere }
+.qp-account .qp-linked { display: inline-flex; align-items: center; gap: 6px; color: var(--qp-dim); white-space: nowrap; font-size: 13px }
+.qp-account .qp-linked:before { content: ''; background: #16a36b; width: 7px; height: 7px; border-radius: 50% }
+.qp-account p { margin: 7px 0 0; color: var(--qp-dim) }
+.qp-account dl { margin: 12px 0; border-block: 1px solid var(--qp-line); padding-block: 8px }
+.qp-account dl div { padding-block: 5px; flex-wrap: wrap }
+.qp-account dt { color: var(--qp-dim) }
+.qp-account dd { margin: 0; font-weight: 500 }
+.qp-account .qp-actions { margin-top: 20px; flex-wrap: wrap; font-size: 13px }
+.qp-account .qp-clear { border-color: transparent; margin-left: auto; color: var(--qp-dim) }
+.qp-account .qp-primary, .qp-account .qp-primary:hover { background: #0967d6; color: white; border-color: transparent }
+.qp-account .qp-primary:hover { background: #095ab9 }
+.qp-account button:disabled { cursor: progress; opacity: .55 }
+.qp-account .qp-code { margin: 16px 0 10px; text-align: center; padding: 12px 6px; border-radius: 10px;
+  background: var(--qp-soft); user-select: all; font: 600 24px ui-monospace, monospace; letter-spacing: 3px }
+@media (max-width: 400px) {
+  dialog.qp-account { padding: 16px 18px 20px }
+  .qp-account .qp-actions { gap: 5px }
+  .qp-account button, .qp-account a { padding-inline: 9px }
+  button.qp-launch { gap: 4px; padding: 4px }
+}

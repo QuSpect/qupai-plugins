@@ -1,0 +1,199 @@
+import assert from 'node:assert/strict'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import test from 'node:test'
+import { account, accountSummary, authorize, currentMember, origin } from '../account.js'
+import { apply } from '../index.js'
+
+const key = 'qpk_' + 'a'.repeat(16) + '_' + 's'.repeat(43)
+const start = {
+  request_id: 'private-polling-handle', verification_url: origin + '/device',
+  code: 'BCDF-GHJK', interval: 2, expires_in: 600,
+}
+
+function fixture(t, ...replies) {
+  const notices = [], saved = [], requests = [], delays = []
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    requests.push({ url, ...options })
+    return Response.json(replies.shift(), { status: url.endsWith('/sign-ins') ? 201 : 200 })
+  })
+  const controller = new AbortController()
+  const session = {
+    signal: controller.signal, method: 'device',
+    notify: value => notices.push(value), commit: value => saved.push(value),
+  }
+  return { controller, session, notices, saved, requests, delays,
+    run: () => authorize(session, async ms => delays.push(ms)) }
+}
+
+test('QuPai device sign-in waits, backs off, and commits only the approved personal grant', async t => {
+  const expires_at = new Date(Date.now() + 3600000).toISOString()
+  const auth = fixture(t, start, { status: 'pending' }, { status: 'slow_down', interval: 4 },
+    { status: 'slow_down', interval: 17 }, { status: 'approved', secret: key, api_key: { expires_at } })
+  await auth.run()
+  assert.deepEqual(auth.delays, [2000, 2000, 7000, 17000])
+  assert.deepEqual(JSON.parse(auth.requests[0].body), { computer: 'QuPilot for DSH' })
+  for (const [i, request] of auth.requests.entries()) {
+    assert.equal(request.url, origin + '/v1/cli/sign-ins' + (i ? '/token' : ''))
+    assert.equal(request.redirect, 'error')
+    assert.equal(request.headers.Authorization, undefined)
+    if (i) assert.deepEqual(JSON.parse(request.body), { request_id: start.request_id })
+  }
+  assert.equal(auth.notices[0].code, start.code)
+  assert.equal(auth.notices[0].url, start.verification_url)
+  assert.ok(!JSON.stringify(auth.notices).includes(start.request_id))
+  assert.ok(!JSON.stringify(auth.notices).includes(key))
+  assert.equal(auth.saved.length, 1)
+  const credentials = { readRecord(id) { assert.equal(id, account); return auth.saved[0] } }
+  assert.deepEqual(await currentMember(credentials), { secret: key, expiresAt: expires_at })
+  auth.saved[0].payload.expiresAt = new Date(0).toISOString()
+  await assert.rejects(currentMember(credentials), /expired/)
+})
+
+for (const [label, reply] of Object.entries({
+  denied: { status: 'denied', detail: key }, expired: { status: 'expired' },
+  staff: { status: 'approved', staff_session: {}, secret: key },
+  malformed: { status: 'approved', secret: 'unrecognized' },
+  unexpected: { status: 'unknown', detail: key },
+  stale: { status: 'approved', secret: key, api_key: { expires_at: 'invalid' } },
+})) {
+  test('no grant for ' + label, async t => {
+    const auth = fixture(t, start, reply)
+    await assert.rejects(auth.run(), error => !error.message.includes(key))
+    assert.deepEqual(auth.saved, [])
+  })
+}
+
+test('reject a different verification origin and unsafe challenge fields before notifying', async t => {
+  for (const change of [{ verification_url: 'https://invalid.example/device' }, { code: key },
+    { interval: -1 }, { request_id: '' }]) {
+    const auth = fixture(t, { ...start, ...change })
+    await assert.rejects(auth.run())
+    assert.deepEqual(auth.notices, [])
+    t.mock.restoreAll()
+  }
+})
+
+test('an aborted poll cannot commit a late approval', async t => {
+  const auth = fixture(t, start, { status: 'approved', secret: key })
+  await assert.rejects(authorize(auth.session, async () => auth.controller.abort()), { name: 'AbortError' })
+  assert.equal(auth.requests.length, 1)
+  assert.deepEqual(auth.saved, [])
+})
+
+test('CLI opt-in stores a fingerprint only and detects switched or mismatched accounts', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'quspect-cli-'))
+  const old = process.env.QUPAI_CREDENTIALS
+  const file = join(dir, 'credentials.json')
+  process.env.QUPAI_CREDENTIALS = file
+  t.after(async () => {
+    if (old === undefined) delete process.env.QUPAI_CREDENTIALS
+    else process.env.QUPAI_CREDENTIALS = old
+    await rm(dir, { recursive: true, force: true })
+  })
+  const auth = fixture(t)
+  auth.session.method = 'cli'
+  const doc = { kind: 'browser', server: origin, api_key: key, expires_at: '0001-01-01T00:00:00Z' }
+  const set = data => writeFile(file, JSON.stringify({ ...doc, ...data }))
+  for (const update of [{ kind: 'api_key' }, { server: 'https://other.example' }, { api_key: '' }]) {
+    await set(update)
+    await assert.rejects(auth.run())
+  }
+  await set({})
+  await auth.run()
+  assert.equal(auth.saved.length, 1)
+  assert.ok(!JSON.stringify(auth.saved).includes(key))
+  const credentials = { readRecord: () => auth.saved[0] }
+  assert.equal((await currentMember(credentials)).secret, key)
+  await set({ api_key: key.slice(0, -1) + 'x' })
+  await assert.rejects(currentMember(credentials), /changed/)
+  assert.equal(auth.requests.length, 0)
+})
+
+test('login returns the code immediately, stays human-only and logout cancels the attempt', async t => {
+  const auth = fixture(t, start)
+  let definition, flow, controller, deleted, route
+  const ctx = {
+    on() {}, effect(setup) { setup() }, tools: { register() {} },
+    connection: { fetch: { register(definition) { route = definition } } },
+    commands: { register(command) { definition = command } },
+    credentials: {
+      readRecord: () => undefined,
+      async deleteRecord(id) { deleted = id },
+    },
+    authorization: {
+      registerFlow(value) { flow = value },
+      describe: () => ({ inFlight: !!controller && !controller.signal.aborted }),
+      cancel: () => controller.abort(),
+      async begin(req) {
+        controller = new AbortController()
+        await flow.run({ ...req.interaction, method: req.method, signal: controller.signal,
+          commit() { assert.fail('cancelled') } })
+      },
+    },
+  }
+  apply(ctx)
+  assert.equal(definition.name, 'qupilot')
+  assert.equal(definition.recordInput, false)
+  assert.equal(route.path, '/api/qupilot/account')
+  assert.deepEqual(route.methods, ['POST'])
+  const panel = (action, extra = '') => route.fetch(new Request(origin + route.path + extra, {
+    method: 'POST', headers: { 'X-QuPilot-Action': action },
+  }))
+  assert.equal((await panel('status', '?code=bad')).status, 400)
+  assert.equal((await panel('unknown')).status, 400)
+  assert.equal((await route.fetch(new Request(origin + route.path))).status, 400)
+  const run = rawInput => definition.handler({ rawInput })
+  assert.match((await run('status')).text, /Sign in/)
+  const login = await run('login')
+  assert.match(login.text, /Open QuPilot/)
+  assert.ok(!login.text.includes(start.request_id))
+  for (const text of [login.text, (await run('login')).text, (await run('status')).text]) {
+    assert.ok(!text.includes(start.code) && !text.includes(start.request_id) && !text.includes(key))
+  }
+  const view = await panel('status')
+  assert.equal(view.headers.get('cache-control'), 'no-store')
+  assert.deepEqual(await view.json(), { state: 'pending', code: start.code })
+  assert.equal(auth.requests.length, 1)
+  await run('logout')
+  assert.equal(deleted, account)
+  assert.ok(controller.signal.aborted)
+  assert.ok(!(await run(key)).text.includes(key))
+})
+
+
+test('the account panel receives a bounded display name, no email, key, tenant or polling handle', async t => {
+  const expiresAt = new Date(Date.now() + 3600000).toISOString()
+  const record = { kind: 'grant', payload: { origin, via: 'device', secret: key, expiresAt } }
+  const cred = { readRecord: () => record }
+  let label = '星河演示', request
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    request = { url, ...options }
+    return Response.json({ user: { display_name: label, email: 'secret@example.invalid', id: 'internal-id' },
+      auth: { method: 'api_key', api_key_id: 'private' }, tenants: [{ id: 'secret' }] })
+  })
+  assert.deepEqual(await accountSummary(cred), { via: 'device', displayName: label, expiresAt })
+  assert.equal(request.url, origin + '/v1/me')
+  assert.equal(request.headers.Authorization, 'Bearer ' + key)
+  assert.equal(request.redirect, 'error')
+  assert.equal(request.cache, 'no-store')
+  for (label of [key, 'private@example.invalid', 'abc\nxyz', 'user\u202e1', 'x'.repeat(65), null]) {
+    assert.deepEqual(await accountSummary(cred), { via: 'device', expiresAt })
+  }
+})
+
+test('a missing optional profile never exposes upstream errors or a stale identity', async t => {
+  const record = { kind: 'grant', payload: { origin, via: 'device', secret: key } }
+  let current = record
+  const cred = { readRecord: () => current }
+  t.mock.method(globalThis, 'fetch', async () => { throw Error(key) })
+  assert.deepEqual(await accountSummary(cred), { via: 'device' })
+  t.mock.restoreAll()
+  t.mock.method(globalThis, 'fetch', async () => {
+    current = undefined
+    return Response.json({ user: { display_name: 'old identity' } })
+  })
+  await assert.rejects(accountSummary(cred), /sign-in changed/)
+  await assert.rejects(accountSummary(cred), /Sign in/)
+})

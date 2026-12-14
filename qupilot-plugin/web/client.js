@@ -1,0 +1,148 @@
+window.__ModuleLoader__.load({
+  id: '@quspect/qupilot',
+  factory(require) {
+    const React = require('react')
+    const h = React.createElement
+    /* quspect:figures */
+    /* qupilot:account */
+    const device = 'https://qupai.quspect.com/device'
+    const copy = {
+      zh: {
+        open: 'QuPilot · QuPai 账号', close: '关闭', signIn: '登录 QuPai', useCLI: '复用 CLI 登录',
+        title: '连接 QuPai 账号', sub: '使用 dsh 当前模型设计量子线路，通过 QuSpect 绘图、采样和分析结果。',
+        approved: '已连接', code: '在 QuPai 授权', instructions: '打开授权页，输入下方短码，核对应用名称为 QuPilot for DSH 后确认。',
+        verify: '打开 QuPai 授权页 ↗', waiting: '正在等待浏览器授权…', retry: '重试', check: '刷新状态',
+        checking: '正在检查连接…', cancel: '取消授权', disconnect: '断开连接', account: 'QuPai 账号',
+        logout: '已断开本机连接。可在 QuPai 账号设置中撤销密钥，CLI 登录不受影响。',
+        device: '浏览器授权', method: '登录方式', expiry: '授权到期日', tools: ' 个可用工具',
+        fail: '暂时无法连接 QuPai', failureHint: '请检查网络和 QuPai 登录状态，然后重试。',
+        expired: '授权已过期或已被撤销，请重新登录。', denied: '未获得授权，请检查 QuPai 账号权限后重试。',
+        noCLI: '没有找到匹配的 QuPai CLI 登录，请使用浏览器登录。', switched: 'CLI 账号已更换，请重新连接。',
+        busy: '请求过于频繁，请稍后再试。', credit: '当前操作需要可用的 QuPai 额度。',
+      },
+      en: {
+        open: 'QuPilot · QuPai account', close: 'Close', signIn: 'Sign in to QuPai', useCLI: 'Use QuPai CLI',
+        title: 'Connect your QuPai account', sub: 'Design circuits with your DSH model. Use QuSpect for diagrams, sampling and analysis.',
+        approved: 'Connected', code: 'Approve in QuPai', instructions: 'Enter this code on QuPai. Confirm that the app is QuPilot for DSH before approving.',
+        verify: 'Open QuPai ↗', waiting: 'Waiting for browser approval…', retry: 'Retry', check: 'Refresh',
+        checking: 'Checking connection…', cancel: 'Cancel sign-in', disconnect: 'Disconnect', account: 'QuPai account',
+        logout: 'Disconnected from DSH. Revoke the key in QuPai settings if needed. The CLI sign-in is unchanged.',
+        device: 'Browser', method: 'Sign-in method', expiry: 'Access expires', tools: ' tools available',
+        fail: 'QuPai connection unavailable', failureHint: 'Check the network and your QuPai sign-in, then try again.',
+        expired: 'This authorization expired or was revoked. Sign in again.', denied: 'Check the access granted to your QuPai account and try again.',
+        noCLI: 'No matching QuPai CLI sign-in was found. Sign in through your browser.', switched: 'The CLI account changed. Reconnect to continue.',
+        busy: 'Too many requests. Try again later.', credit: 'This operation requires QuPai credit.',
+      },
+    }
+    const errorLabel = (c, message = '') => {
+      if (/expired|revoked/i.test(message)) return c.expired
+      if (/denied|403/i.test(message)) return c.denied
+      if (/No QuPai CLI/i.test(message)) return c.noCLI
+      if (/sign-in changed/i.test(message)) return c.switched
+      if (/rate limit|429/i.test(message)) return c.busy
+      if (/credit|402/i.test(message)) return c.credit
+      return c.failureHint
+    }
+    return {
+      inject: ['slots', 'uiConversation'],
+      apply(ctx) {
+        registerFigures(ctx, React, figureStyles)
+        function Account({ sessionId }) {
+          const zh = (document.documentElement.lang || navigator.language).startsWith('zh')
+          const c = zh ? copy.zh : copy.en
+          const dialog = React.useRef()
+          const request = React.useRef()
+          const [busy, setBusy] = React.useState(false)
+          const [view, setView] = React.useState(null)
+          const reset = React.useCallback(() => {
+            request.current?.abort()
+            setView(null)
+            setBusy(false)
+          }, [])
+          const run = React.useCallback(async (action, quiet = false) => {
+            request.current?.abort()
+            const op = new AbortController()
+            request.current = op
+            if (!quiet) setBusy(true)
+            try {
+              const response = await fetch('api/qupilot/account', {
+                method: 'POST', credentials: 'same-origin', mode: 'same-origin', redirect: 'error', cache: 'no-store',
+                headers: { 'X-QuPilot-Action': action },
+                signal: AbortSignal.any([op.signal, AbortSignal.timeout(30000)]),
+              })
+              if (!response.ok) throw new Error()
+              const data = await response.json()
+              if (!op.signal.aborted) setView(data)
+            } catch {
+              if (!op.signal.aborted) setView({ state: 'error' })
+            } finally { if (!op.signal.aborted) setBusy(false) }
+          }, [])
+          const open = React.useCallback(() => {
+            if (!dialog.current) return
+            if (!dialog.current.open) dialog.current.showModal()
+            void run('status')
+          }, [run])
+          React.useEffect(() => {
+            const off = ctx.on('command/executed', (id, name) => {
+              if (id === sessionId && name === 'qupilot') open()
+            })
+            return () => { request.current?.abort(); off() }
+          }, [sessionId, open])
+          React.useEffect(() => {
+            if (view?.state !== 'pending' || busy) return
+            const timer = setTimeout(() => { if (dialog.current?.open) void run('status', true) }, 1600)
+            return () => clearTimeout(timer)
+          }, [view, busy, run])
+          const mark = size => h('img', { src: orbit, alt: '', width: size, height: size })
+          const button = (text, action, cls = '') => h('button', {
+            type: 'button', disabled: busy, className: cls, onClick: () => run(action),
+          }, text)
+          const row = (label, value) => h('div', null, h('dt', null, label), h('dd', null, value))
+          const linked = view?.state === 'connected'
+          const error = view?.state === 'error'
+          const grant = view?.member
+          let content
+          if (!view) {
+            content = h('p', { role: 'status' }, c.checking)
+          } else if (linked) {
+            content = h(React.Fragment, null,
+              h('div', { className: 'qp-heading' }, h('strong', null, grant?.displayName || c.account),
+                h('span', { className: 'qp-linked', role: 'status' }, c.approved)),
+              h('dl', null,
+                row(c.method, grant?.via === 'cli' ? 'QuPai CLI' : c.device),
+                row('QuSpect MCP', view.tools + c.tools),
+                grant?.expiresAt && row(c.expiry, new Date(grant.expiresAt).toLocaleDateString(zh ? 'zh-CN' : 'en-US'))),
+              h('div', { className: 'qp-actions' }, button(c.check, 'status'), button(c.disconnect, 'logout', 'qp-clear')))
+          } else if (view.state === 'pending') {
+            content = h(React.Fragment, null,
+              h('strong', null, c.code),
+              view.code && h('p', null, c.instructions),
+              view.code && h('div', { className: 'qp-code' }, view.code),
+              h('p', { role: 'status' }, c.waiting),
+              h('div', { className: 'qp-actions' },
+                view.code && h('a', { className: 'qp-primary', href: device, target: '_blank', rel: 'noopener noreferrer' }, c.verify),
+                button(c.cancel, 'cancel')))
+          } else {
+            content = h(React.Fragment, null,
+              h('strong', null, error ? c.fail : c.title),
+              h('p', { role: error ? 'alert' : 'status' },
+                error ? errorLabel(c, view.message) : view.state === 'disconnected' ? c.logout : c.sub),
+              h('div', { className: 'qp-actions' },
+                button(c.signIn, 'login', 'qp-primary'), button(c.useCLI, 'login cli'),
+                error && button(c.retry, 'status'), error && button(c.disconnect, 'logout', 'qp-clear')))
+          }
+          return h(React.Fragment, null,
+            h('style', null, accountStyles),
+            h('button', { className: 'qp-launch', type: 'button', title: c.open, 'aria-label': c.open, onClick: open }, mark(17), 'QuPilot'),
+            h('dialog', { ref: dialog, onClose: reset, className: 'qp-account', 'aria-label': c.open, 'aria-busy': busy },
+              h('div', { className: 'qp-head' }, mark(24), 'QuPilot',
+                h('button', { 'aria-label': c.close, className: 'qp-close', type: 'button', onClick: () => dialog.current.close() }, '×')),
+              content))
+        }
+        ctx.slots.inject('conversation.input.left', () => ctx.slots.register({
+          name: 'conversation.input.left', id: 'qupilot-account', order: 5,
+        }, Account))
+      },
+    }
+  },
+})

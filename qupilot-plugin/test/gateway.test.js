@@ -1,0 +1,323 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { origin } from '../account.js'
+import { Gateway } from '../gateway.js'
+
+const secret = 'qpk_' + 'a'.repeat(16) + '_' + 's'.repeat(43)
+const grant = { kind: 'grant', payload: { origin, secret, via: 'device' } }
+
+function tool(name, fields = []) {
+  const properties = Object.fromEntries(fields.map(field => [field, { type: 'string' }]))
+  return { name, description: name, inputSchema: { type: 'object', properties } }
+}
+const catalog = [
+  tool('run_sampling', ['code', 'counts', 'result_file']), tool('inspect_circuit'),
+  tool('render_circuit_svg', ['code']), tool('future_method'),
+]
+
+function registry() {
+  const tools = new Map()
+  tools.register = definition => {
+    assert.ok(!tools.has(definition.name))
+    tools.set(definition.name, definition)
+    return () => tools.delete(definition.name)
+  }
+  return tools
+}
+
+// Exercise the real Streamable HTTP SDK, with the network replaced at fetch.
+function fixture(t, options = {}) {
+  const requests = [], calls = [], deliveries = [], files = new Map(), events = {}
+  const tools = registry()
+  const agent = { ctx: { tools: registry() }, session: { append: (...args) => deliveries.push(args) } }
+  const exec = { agent, signal: new AbortController().signal, callId: 'call' }
+  const ctx = {
+    tools,
+    credentials: { readRecord: () => grant },
+    workingDirectory: { ensure: () => '/session' },
+    agents: { turnBoundaryOf: () => ({ openTurnStartSeq: 8, lastTurn: 3 }) },
+    on(name, listener) { events[name] = listener },
+    get(name) { return this[name] },
+    sandboxPolicy: { resolve: () => ({ mode: 'workspace-write' }) },
+    fs: {
+      sandboxMode: 'workspace-write',
+      resolve: (file, { cwd }) => cwd + '/' + file,
+      processPath: path => path,
+      writeText(path, text, intent, signal, policy) {
+        assert.equal(intent.kind, 'createIfAbsent')
+        assert.equal(policy.mode, 'workspace-write')
+        assert.equal(signal, exec.signal)
+        files.set(path, text)
+      },
+      writeBytes(...args) { this.writeText(...args) },
+    },
+  }
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    const listing = String(url).split('/').pop()
+    requests.push({ url, init, listing })
+    if (init.method !== 'POST') return new Response(null, { status: 405 })
+    if (options.deny) return new Response('do not disclose ' + secret, { status: 403 })
+    const message = JSON.parse(init.body)
+    const answer = result => Response.json({ jsonrpc: '2.0', id: message.id, result },
+      { headers: { 'Mcp-Session-Id': 'test-' + listing } })
+    if (message.method === 'initialize') return answer({
+      protocolVersion: '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: listing, version: '1' },
+    })
+    if (message.method === 'notifications/initialized') return new Response(null, { status: 202 })
+    if (message.method === 'tools/list') {
+      if (options.stale) {
+        options.stale = false
+        return new Response(null, { status: 404 })
+      }
+      return answer({ tools: options.catalog ?? catalog })
+    }
+    if (message.method === 'tools/call') {
+      calls.push(message.params)
+      if (options.fail) return new Response(secret, { status: options.fail })
+      return answer(options.result ?? { content: [{ type: 'text', text: 'real result' }] })
+    }
+    throw new Error('Unexpected method ' + message.method)
+  })
+  const gateway = new Gateway(ctx)
+  t.after(() => gateway.reset())
+  return { ctx, gateway, agent, exec, tools, calls, requests, events, files, deliveries }
+}
+
+test('signed out leaves only the loader, with no requests to QuPai', async t => {
+  const { ctx, gateway, requests, tools, exec } = fixture(t)
+  ctx.credentials.readRecord = () => undefined
+  assert.equal(await gateway.discover(), undefined)
+  assert.equal(tools.size, 1)
+  await assert.rejects(tools.get('mcp__quspect__load_tools').execute({ tools: ['run_sampling'] }, exec), /login/)
+  assert.equal(requests.length, 0)
+})
+
+test('only the QuSpect endpoint receives the key, with no recorded-result or workspace arguments', async t => {
+  const { gateway, requests, exec, calls } = fixture(t)
+  const [tools, same] = await Promise.all([gateway.discover(), gateway.discover()])
+  assert.equal(tools, same)
+  assert.equal(tools.size, 3)
+  assert.ok(!tools.has('future_method'))
+  assert.equal(requests.filter(req => req.init.body?.includes('"method":"initialize"')).length, 1)
+  const sampling = tools.get('run_sampling')
+  assert.deepEqual(Object.keys(sampling.parameters.properties), ['code'])
+  await assert.rejects(sampling.execute({ counts: 'invented' }, exec), /Unknown/)
+  assert.equal(await sampling.execute({ code: 'example' }, exec), 'real result')
+  assert.deepEqual(calls, [{ name: 'run_sampling', arguments: { code: 'example' } }])
+  for (const { url, init } of requests) {
+    assert.equal(url, origin + '/mcp/quspect')
+    assert.equal(init.redirect, 'error')
+    assert.equal(init.headers.get('Authorization'), 'Bearer ' + secret)
+    assert.ok(!init.body?.includes(secret))
+    if (init.body?.includes('"method":"tools/call"')) {
+      assert.equal(init.headers.get('Mcp-Session-Id'), 'test-quspect')
+    }
+  }
+})
+
+test('only requested tools load in the invoking agent and logout invalidates old handles', async t => {
+  const { gateway, tools, exec, agent, calls, ctx } = fixture(t)
+  const load = tools.get('mcp__quspect__load_tools')
+  for (const name of ['future_method', 'missing', 'submit_hardware_verification']) {
+    await assert.rejects(load.execute({ tools: ['inspect_circuit', name] }, exec))
+  }
+  assert.equal(agent.ctx.tools.size, 0)
+  await load.execute({ tools: ['inspect_circuit', 'inspect_circuit'] }, exec)
+  assert.equal(agent.ctx.tools.size, 1)
+  const inspect = agent.ctx.tools.get('mcp__quspect__inspect_circuit')
+  assert.ok(!tools.has(inspect.name))
+  assert.equal(await inspect.execute({}, exec), 'real result')
+  ctx.credentials.readRecord = () => undefined
+  await assert.rejects(inspect.execute({}, exec), /Authorization changed/)
+  gateway.reset()
+  assert.equal(agent.ctx.tools.size, 0)
+  await assert.rejects(load.execute({ tools: ['inspect_circuit'] }, exec))
+  assert.equal(calls.length, 1)
+})
+
+test('access refusal is recoverable without restarting DSH', async t => {
+  const options = { deny: true }
+  const { gateway } = fixture(t, options)
+  await assert.rejects(gateway.discover(), error => /Access denied/.test(error.message) && !error.message.includes(secret))
+  options.deny = false
+  assert.equal((await gateway.discover()).size, 3)
+})
+
+test('status verifies the current grant and renews an expired session without running a tool', async t => {
+  const options = {}
+  const { gateway, agent, requests, calls } = fixture(t, options)
+  await gateway.load(['inspect_circuit'], agent)
+  assert.equal((await gateway.discover(true)).size, 3)
+  assert.equal(agent.ctx.tools.size, 1)
+  options.stale = true
+  assert.equal((await gateway.discover(true)).size, 3)
+  assert.equal(requests.filter(req => req.init.body?.includes('"method":"initialize"')).length, 2)
+  assert.equal(agent.ctx.tools.size, 0)
+  options.deny = true
+  await assert.rejects(gateway.discover(true), /Access denied/)
+  options.deny = false
+  assert.equal((await gateway.discover(true)).size, 3)
+  assert.equal(calls.length, 0)
+})
+
+test('a failed call is not replayed and response bodies never become authentication diagnostics', async t => {
+  const { gateway, exec, calls } = fixture(t, { fail: 401 })
+  const tools = await gateway.discover()
+  await assert.rejects(tools.get('run_sampling').execute({}, exec),
+    error => !error.message.includes(secret) && /qupilot login/.test(error.message))
+  assert.equal(calls.length, 1)
+})
+
+test('a server error and a reflected key cannot be reported as successful tool output', async t => {
+  for (const result of [{ isError: true, content: [{ type: 'text', text: 'invalid circuit' }] },
+    { content: [{ type: 'text', text: secret }] }]) {
+    const { gateway, exec } = fixture(t, { result })
+    const tools = await gateway.discover()
+    await assert.rejects(tools.get('run_sampling').execute({}, exec),
+      error => !error.message.includes(secret))
+    gateway.reset()
+    t.mock.restoreAll()
+  }
+})
+
+test('small QUBO checks use both triangles and preserve the original service result', async t => {
+  const { gateway, exec, calls } = fixture(t, { catalog: [tool('solve_qubo', ['matrix', 'model_file'])] })
+  const solve = (await gateway.discover()).get('solve_qubo')
+  assert.deepEqual(Object.keys(solve.parameters.properties), ['matrix'])
+  const check = matrix => solve.execute({ matrix }, exec)
+  const symmetric = await check([[-1, 2], [2, -2]])
+  assert.ok(symmetric.startsWith('real result\n\nDSH local enumeration'))
+  assert.ok(symmetric.endsWith('00 = 0\n01 = -2\n10 = -1\n11 = 1'))
+  assert.equal(await check([[-1, 4], [0, -2]]), symmetric)
+  assert.equal(await check(Array.from({ length: 5 }, () => Array(5).fill(0))), 'real result')
+  assert.equal(calls.length, 3)
+})
+
+test('circuit files stay local and diagrams reach only the presentation metadata', async t => {
+  const files = [{ path: 'circuit.svg', text: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"/>' },
+    { path: 'source.py', text: 'source' }, { path: '../outside', text: 'blocked' }]
+  const fx = fixture(t, { result: { content: [], _meta: { 'qupai/display-files': { files } } } })
+  const render = (await fx.gateway.discover()).get('render_circuit_svg')
+  const value = await render.execute({ code: 'example' }, fx.exec)
+  const text = render.output.render({},value)[0].text
+  assert.ok(!text.includes('<svg'))
+  assert.match(text, /source\.py/)
+  for (const name of fx.files.keys()) assert.match(name, /^\/session\/quspect-[\da-f-]+\/(circuit\.(svg|png)|source\.py)$/)
+  const meta = render.output.presentationMeta({},value)
+  assert.deepEqual(meta.quspect.files, { svg:files[0].text, source:'source' })
+  assert.equal(render.output.presentationMeta({}, { svg:'<script/>' }), null)
+  assert.deepEqual(fx.deliveries, [])
+  assert.equal(fx.events['tools/result'], undefined)
+})
+
+test('restore only reviewed tool names using fresh schemas and no replay', async t => {
+  const { agent, events, calls, requests, tools } = fixture(t)
+  agent.session.requestHeader = () => ({ tools: [
+    { name: 'mcp__quspect__run_sampling', parameters: { properties: { counts: {} } } },
+    { name: 'mcp__quspect__run_sampling' }, { name: 'mcp__quspect__load_tools' },
+    { name: 'mcp__quspect__solve_qubo' }, { name: 'mcp__quspect__future_method' },
+    { name: 'mcp__unrelated__inspect_circuit' }, null, 'other',
+  ] })
+  const restore = source => events['agent/created']({ agent, source })
+  await restore('resume')
+  await restore('compact')
+  assert.deepEqual([...agent.ctx.tools.keys()], ['mcp__quspect__run_sampling'])
+  const restored = agent.ctx.tools.get('mcp__quspect__run_sampling')
+  assert.deepEqual(Object.keys(restored.parameters.properties), ['code'])
+  assert.equal(tools.size, 1)
+  assert.equal(requests.filter(r => r.init.body?.includes('tools/list')).length, 1)
+  assert.equal(calls.length, 0)
+})
+
+test('new, cleared, signed-out, unrelated and aborted sessions need no MCP connection', async t => {
+  const { ctx, requests, events, agent } = fixture(t)
+  let tools = [{ name: 'mcp__quspect__inspect_circuit' }]
+  agent.session.requestHeader = () => ({ tools })
+  const restore = (source, signal) => events['agent/created']({ agent, source, signal })
+  await restore('startup')
+  await restore('clear')
+  await restore('resume', AbortSignal.abort())
+  tools = [{ name: 'mcp__quspect__load_tools' }]
+  await restore('resume')
+  tools = null
+  await restore('resume')
+  tools = [{ name: 'mcp__quspect__inspect_circuit' }]
+  ctx.credentials.readRecord = () => undefined
+  await restore('resume')
+  assert.equal(requests.length, 0)
+  assert.equal(agent.ctx.tools.size, 0)
+})
+
+test('refused discovery does not prevent resuming and a later explicit load can succeed', async t => {
+  const options = { deny: true }
+  const { gateway, agent, events, calls } = fixture(t, options)
+  agent.session.requestHeader = () => ({ tools: [{ name: 'mcp__quspect__inspect_circuit' }] })
+  await events['agent/created']({ agent, source: 'resume' })
+  assert.equal(agent.ctx.tools.size, 0)
+  options.deny = false
+  await gateway.load(['inspect_circuit'], agent)
+  assert.equal(agent.ctx.tools.size, 1)
+  assert.equal(calls.length, 0)
+})
+
+test('complete two-bit histograms preserve the original JSON and count matching versus different bits', async t => {
+  const { gateway } = fixture(t, { catalog: [tool('run_sampling'), tool('run_noisy_sampling')] })
+  for (const { output } of (await gateway.discover()).values()) {
+    for (const [counts, summary] of [
+      [{ '00': 527, '11': 497 }, '同值（00、11）1024 次，异值（01、10）0 次，共 1024 次，全部同值'],
+      [{ '10': 527, '01': 497 }, '同值（00、11）0 次，异值（01、10）1024 次，共 1024 次，全部异值'],
+      [{ '10': 527, '01': 490, '11': 7 }, '同值（00、11）7 次，异值（01、10）1017 次，共 1024 次，有同值也有异值'],
+    ]) {
+      const raw = JSON.stringify({ num_clbits: 2, counts, shots: 1024, truncated: false })
+      const blocks = output.render({}, raw)
+      assert.equal(blocks[0].text, raw)
+      assert.equal(blocks.length, 2)
+      assert.ok(blocks[1].text.includes(summary))
+    }
+  }
+})
+
+test('incomplete or malformed results and other bit widths never receive a two-bit conclusion', async t => {
+  const { gateway } = fixture(t)
+  const { output } = (await gateway.discover()).get('run_sampling')
+  const good = { num_clbits: 2, counts: { '10': 3 }, shots: 3, truncated: false }
+  for (const patch of [{ truncated: true }, { counts: { '10': -1, '01': 4 } }, { num_clbits: 3 },
+    { counts: { '11': 1.5, '10': 1.5 } }, { shots: 5 }, { counts: { '100': 3 } },
+    { counts: null }, { shots: 0, counts: {} }]) {
+    const raw = JSON.stringify({ ...good, ...patch })
+    assert.deepEqual(output.render({}, raw), [{ type: 'text', text: raw }])
+  }
+  assert.equal(output.render({}, 'unavailable').length, 1)
+})
+
+test('a slow listing cannot prevent a conversation from opening or add tools after the cutoff', async t => {
+  const { agent, gateway, events } = fixture(t)
+  agent.session.requestHeader = () => ({ tools: [{ name: 'mcp__quspect__inspect_circuit' }] })
+  const delayed = Promise.withResolvers()
+  t.mock.method(gateway, 'discover', () => delayed.promise)
+  const resume = events['agent/created']({ agent, source: 'resume' })
+  await resume
+  delayed.resolve(new Map([['inspect_circuit', { name: 'mcp__quspect__inspect_circuit' }]]))
+  await Promise.resolve()
+  assert.equal(agent.ctx.tools.size, 0)
+})
+
+test('only the reviewed QuSpect loader owns the QuPilot prompt and 22 tool names', t => {
+  const { tools, requests } = fixture(t)
+  const loader = tools.get('mcp__quspect__load_tools')
+  assert.equal(loader.guidance.order, 'MCP_SERVERS')
+  assert.equal(loader.guidance.section, 'mcp:quspect:qupilot')
+  const names = loader.parameters.properties.tools.items.enum
+  assert.equal(names.length, 22)
+  assert.equal(new Set(names).size, 22)
+  assert.ok(names.includes('run_sampling') && names.includes('render_circuit_svg'))
+  assert.ok(names.every(n => !/hardware|lqcloud|qpu|qutex|submit/.test(n)))
+  const text = loader.guidance.text
+  assert.match(text, /QuPilot is the quantum computing assistant/)
+  assert.match(text, /only to quantum work/)
+  assert.match(text, /same circuit/)
+  assert.match(text, /one basis alone/)
+  assert.match(text, /Never ask for a key/)
+  assert.doesNotMatch(text, /qpk_|https?:|LoadSkill|ReadArtifact|PresentFiles|QPU|Q[uU]TeX/)
+  assert.equal(requests.length, 0)
+})

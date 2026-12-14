@@ -1,0 +1,10 @@
+- insert:
+    - id: qupilot
+      name: '@quspect/qupilot'
+    - id: qupilot-skills
+      name: '@deepseek-ai/dsh-skill-filesystem'
+      config:
+        providerName: quspect
+        includeDefaultRoots: false
+        watch: false
+        bundledSkillDir: !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@quspect/qupilot/package.json')), 'skills')

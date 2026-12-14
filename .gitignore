@@ -1,0 +1,11 @@
+node_modules/
+*.tgz
+*.zip
+.DS_Store
+*.log
+.env
+.env.*
+.npmrc
+coverage/
+qupilot-plugin/client.js
+qupilot-plugin/dist/

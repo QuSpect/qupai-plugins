@@ -1,0 +1,12 @@
+QuPilot for DeepSeek Harness
+
+QuPilot, QuSpect and the orbit mark are QuPai product assets. The orbit
+mark is reproduced unchanged. QuSpect skill text has been adapted for
+DeepSeek Harness. The algorithm index contains Chinese summaries by the
+QuPilot team, with references to the Quantum Algorithm Zoo
+(https://quantumalgorithmzoo.org/, snapshot 2026-08-09) and the sources
+cited in the individual entries. External projects and publications retain
+their own terms. This distribution includes no QuSpect SDK implementation.
+
+The MCP client and optional PNG renderer are installed independently by
+the package manager and retain their own licenses.

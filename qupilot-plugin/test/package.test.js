@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict'
+import { readFileSync, readdirSync } from 'node:fs'
+import test from 'node:test'
+import { buildClient } from '../scripts/build-client.mjs'
+import pkg from '../package.json' with { type: 'json' }
+
+const root = new URL('../', import.meta.url)
+const text = path => readFileSync(new URL(path, root), 'utf8')
+const entries = path => readdirSync(new URL(path, root)).sort()
+const skills = ['algorithm-index', 'circuit-recipes', 'ising-optimization', 'max-cut', 'quspect-api', 'sandbox-sdk', 'variational']
+
+test('one package provides the QuPilot executable, DSH bundle and browser factory', () => {
+  const lock = JSON.parse(text('package-lock.json'))
+  assert.equal(pkg.name, '@quspect/qupilot')
+  assert.equal(pkg.version, lock.version)
+  assert.equal(pkg.version, lock.packages[''].version)
+  assert.equal(pkg.bin.qupilot, 'bin/qupilot.mjs')
+  assert.ok(text(pkg.bin.qupilot).startsWith('#!/usr/bin/env node'))
+  assert.ok(!pkg.private)
+  for (const hook of ['install', 'preinstall', 'postinstall']) assert.equal(pkg.scripts[hook], undefined)
+  const patch = text(pkg.dsh.bundle.patch)
+  assert.ok(patch.includes("name: '" + pkg.name + "'"))
+  assert.ok(patch.includes("resolve('" + pkg.name + "/package.json')"))
+  assert.match(patch, /includeDefaultRoots: false/)
+  assert.doesNotMatch(patch, /preset|model|api_key|llm/)
+  for (const locale of ['en', 'zh']) assert.equal(JSON.parse(text('locale/' + locale + '.json')).meta.title, 'QuPilot')
+})
+
+test('the bundled client builds deterministically without browser-side modules or account secrets', () => {
+  const client = buildClient()
+  assert.equal(client, buildClient())
+  assert.ok(client.includes("id: '" + pkg.name + "'"))
+  assert.match(client, /conversation\.chat\.node/)
+  assert.match(client, /api\/qupilot\/account/)
+  assert.doesNotMatch(client, /conversation\.chat\.turnTail|dangerouslySetInnerHTML|innerHTML|eval\(|new Function/)
+  assert.doesNotMatch(client, /^(?:import|export) |\/v1\/me|Bearer |process\.env/m)
+  assert.deepEqual([...client.matchAll(/require\('([^']+)'\)/g)].map(m => m[1]), ['react'])
+})
+
+test('the prompt routes to exactly seven skills with working reference links', () => {
+  const guide = text('prompts/qupilot.md')
+  assert.deepEqual(entries('skills'), skills)
+  for (const skill of skills) {
+    const content = text('skills/' + skill + '/SKILL.md')
+    assert.ok(guide.includes(skill))
+    assert.ok(content.includes('name: ' + skill + '\n'))
+    assert.match(content, /^description: [A-Za-z]/m)
+    assert.doesNotMatch(content, /LoadSkill|ReadArtifact|PresentFiles|\/workspace\/|model_file|result_file/)
+    for (const [, owner, file] of content.matchAll(/(?:([\w-]+) 的 )?`references\/([\w-]+\.md)`/g)) {
+      assert.ok(text('skills/' + (owner || skill) + '/references/' + file).length > 0)
+    }
+  }
+})
+
+test('all 74 algorithm references are indexed once', () => {
+  const base = 'skills/algorithm-index/references/'
+  const refs = [...text(base + 'index.yaml').matchAll(/file: "(.+?\.md)"/g)].map(m => m[1])
+  assert.equal(refs.length, 74)
+  assert.equal(new Set(refs).size, 74)
+  assert.deepEqual(refs.sort(), entries(base).filter(n => n.endsWith('.md')))
+})

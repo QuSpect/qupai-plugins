@@ -1,0 +1,101 @@
+.qs-figures {
+  --qs-ink: var(--dsw-alias-label-primary, CanvasText);
+  --qs-dim: var(--dsw-alias-label-secondary, color-mix(in srgb, CanvasText 71%, Canvas));
+  --qs-line: var(--dsw-alias-border-l2, color-mix(in srgb, CanvasText 15%, transparent));
+  --qs-thin: color-mix(in srgb, var(--qs-ink) 9%, transparent);
+  --qs-soft: var(--dsw-alias-interactive-bg-hover, color-mix(in srgb, CanvasText 6%, transparent));
+  --qs-paper: var(--dsw-alias-bg-layer-1, Canvas);
+  --qs-brand: #1683ff;
+  color: var(--qs-ink);
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 12px 0 8px;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+  scroll-margin-block: 76px 196px;
+}
+.qs-figures *, .qs-figures *::after { box-sizing: border-box }
+.qs-figures button {
+  appearance: none; display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; font: inherit; color: inherit; border: none; padding: 0; margin: 0;
+  border-radius: 5px; line-height: 1.5; white-space: nowrap; cursor: pointer;
+}
+.qs-figures button:disabled { opacity: .32; cursor: default }
+.qs-figures button:focus-visible, .qs-figures [tabindex]:focus-visible, .qs-figures summary:focus-visible {
+  outline: 2px solid var(--qs-brand); outline-offset: 1px;
+}
+.qs-figures .qs-card {
+  width: 100%; min-width: 0; margin: 0; padding: 0; border: 1px solid var(--qs-line);
+  border-radius: 11px; background: var(--qs-paper); color: var(--qs-ink);
+}
+.qs-figures .qs-head, .qs-figures .qs-options, .qs-figures .qs-actions,
+.qs-figures .qs-facts, .qs-figures .qs-readout {
+  display: flex; align-items: center; min-width: 0; gap: 9px;
+}
+.qs-figures .qs-head {
+  padding: 7px 9px 7px 13px; min-height: 43px; border-bottom: 1px solid var(--qs-thin);
+}
+.qs-figures .qs-title { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500 }
+.qs-figures .qs-kind { font-size: 11px; color: var(--qs-dim); padding: 2px 6px; background: var(--qs-soft); border-radius: 4px }
+.qs-figures .qs-actions { flex: none; gap: 2px }
+.qs-figures .qs-icon { width: 28px; height: 28px; color: var(--qs-dim) }
+.qs-figures .qs-icon:hover:not(:disabled), .qs-figures .qs-menu button:hover { color: var(--qs-ink); background: var(--qs-soft) }
+.qs-figures .qs-download { position: relative; display: inline-flex }
+.qs-figures .qs-menu {
+  display: grid; position: absolute; right: 0; top: calc(100% + 3px); z-index: 5; padding: 4px;
+  min-width: 115px; border: 1px solid var(--qs-line); border-radius: 9px; background: var(--qs-paper);
+  box-shadow: 0 4px 16px #0002; font-size: 12px;
+}
+.qs-figures .qs-menu button { padding: 6px 10px; justify-content: flex-start }
+.qs-figures .qs-switch { display: inline-flex; gap: 1px; padding: 2px; font-size: 12px; color: var(--qs-dim); background: var(--qs-soft); border-radius: 7px }
+.qs-figures .qs-switch button { padding: 3px 9px; min-height: 24px }
+.qs-figures .qs-switch button:hover { color: var(--qs-ink) }
+.qs-figures .qs-switch button[aria-pressed=true] { color: var(--qs-ink); background: var(--qs-paper); box-shadow: 0 1px 3px #0002; font-weight: 550 }
+.qs-figures .qs-paper { width: 100%; background: #fff; cursor: zoom-in; display: flex; padding: 14px; border-radius: 0 0 10px 10px }
+.qs-figures .qs-paper img { display: block; width: auto; max-width: 100%; max-height: 420px; height: auto }
+.qs-figures .qs-code {
+  margin: 0; padding: 15px; max-height: 320px; overflow: auto; white-space: pre; border: 0;
+  font: 12px/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: transparent; color: var(--qs-ink);
+}
+.qs-figures .qs-code code { font: inherit; background: transparent; color: inherit; padding: 0 }
+.qs-figures .qs-dialog {
+  margin: auto; padding: 0; width: min(94vw, 1300px); max-width: 95vw; max-height: 94vh; overflow: hidden;
+  border: 1px solid var(--qs-line); background: var(--qs-paper); color: var(--qs-ink); border-radius: 13px;
+  box-shadow: 0 8px 48px #0004;
+}
+.qs-figures .qs-dialog::backdrop { background: #0f172a80 }
+.qs-figures .qs-large { background: white; max-height: calc(92vh - 48px); overflow: auto; overscroll-behavior: contain }
+.qs-figures .qs-large button { width: 100%; min-width: 100%; padding: 14px; cursor: zoom-in; display: flex }
+.qs-figures .qs-large img { display: block; width: auto; min-width: min(70vw, 720px); height: auto; max-width: 100%; max-height: calc(90vh - 90px); object-fit: contain }
+.qs-figures .qs-large button[aria-pressed=true] { width: max-content; cursor: zoom-out }
+.qs-figures .qs-large button[aria-pressed=true] img { min-width: max(135vw, 1080px); max-width: none; max-height: none }
+.qs-figures .qs-facts { flex-wrap: wrap; padding: 9px 13px 0; gap: 4px 15px; font-size: 12px; color: var(--qs-dim); overflow-wrap: anywhere }
+.qs-figures .qs-panel { min-width: 0; padding: 10px 13px 12px }
+.qs-figures .qs-options { flex-wrap: wrap; gap: 6px 12px; margin-bottom: 9px }
+.qs-figures .qs-options label { display: inline-flex; align-items: center; font-size: 12px; color: var(--qs-dim); gap: 5px; cursor: pointer }
+.qs-figures .qs-options input { appearance: auto; accent-color: var(--qs-brand); width: 14px; height: 14px; margin: 0 }
+.qs-figures .qs-plot { display: block; width: 100% }
+.qs-figures .qs-plot svg { display: block; width: 100%; font-variant-numeric: tabular-nums; overflow: visible }
+.qs-figures .qs-bar { cursor: crosshair }
+.qs-figures .qs-bar:hover rect:first-of-type, .qs-figures .qs-bar:focus rect:first-of-type { fill: var(--qs-soft) }
+.qs-figures .qs-note, .qs-figures .qs-readout { font-size: 11px; color: var(--qs-dim); margin: 5px 0 0; overflow-wrap: anywhere }
+.qs-figures .qs-readout { justify-content: space-between; min-height: 20px; flex-wrap: wrap }
+.qs-figures .qs-params { border-top: 1px solid var(--qs-thin); font-size: 12px; padding: 8px 13px; color: var(--qs-dim) }
+.qs-figures .qs-params summary { cursor: pointer }
+.qs-figures .qs-params dl { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,2fr); gap: 4px; margin: 8px 0 0; font-family: ui-monospace, monospace; overflow-wrap: anywhere }
+.qs-figures .qs-params dd { margin: 0 }
+@container (max-width: 461px) {
+  .qs-figures .qs-card[data-kind=circuit] .qs-head { flex-wrap: wrap; gap: 5px 8px }
+  .qs-figures .qs-card[data-kind=circuit] .qs-switch { order: 3; flex-basis: 100%; justify-content: space-evenly }
+  .qs-figures .qs-switch button { padding-inline: 7px }
+  .qs-figures .qs-options { gap: 7px }
+  .qs-figures .qs-facts { font-size: 11px; gap: 4px 10px }
+  .qs-figures .qs-panel { padding: 9px 10px }
+}
