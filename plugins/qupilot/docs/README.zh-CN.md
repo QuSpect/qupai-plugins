@@ -154,7 +154,7 @@ npx --yes --package="$archive" qupilot install codex
 npx --yes --package="$archive" qupilot login codex
 ```
 
-查看状态或断开时，同样用 `npx --yes --package="$archive" qupilot` 代替 `npx @quspect/qupilot@latest`。DSH 也可以在 **插件 → 添加插件** 输入本仓库地址安装，此时它会自行构建并请你允许构建脚本。
+查看状态或断开时，同样用 `npx --yes --package="$archive" qupilot` 代替 `npx @quspect/qupilot@latest`。DSH 也可以从 GitHub 安装：`dsh plugin --profile web add "github:QuSpect/qupai-plugins#path:/plugins/qupilot"`。本仓库包含多个插件，地址中必须写明文件夹。此时 DSH 会自行构建并请你允许构建脚本。
 
 | 路径 | 内容 |
 | --- | --- |

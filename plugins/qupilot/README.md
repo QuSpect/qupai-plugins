@@ -154,7 +154,7 @@ npx --yes --package="$archive" qupilot install codex
 npx --yes --package="$archive" qupilot login codex
 ```
 
-Use `npx --yes --package="$archive" qupilot` in place of `npx @quspect/qupilot@latest` for `status` and `logout` too. DSH can also install from this repository's address under **Plugins → Add plugin**. It then builds the package itself and asks you to allow the build script.
+Use `npx --yes --package="$archive" qupilot` in place of `npx @quspect/qupilot@latest` for `status` and `logout` too. DSH can also install from GitHub: `dsh plugin --profile web add "github:QuSpect/qupai-plugins#path:/plugins/qupilot"`. The repository holds several plugins, so the address must name the folder. DSH then builds the package itself and asks you to allow the build script.
 
 | Path | Contents |
 | --- | --- |
