@@ -1,13 +1,26 @@
 {
   "name": "@quspect/qupilot",
-  "version": "0.1.1",
-  "description": "QuPilot for DeepSeek Harness Web, Codex and Claude Code with QuPai sign-in and QuSpect quantum simulations",
-  "license": "SEE LICENSE IN LICENSE",
+  "version": "0.1.2",
+  "description": "Quantum circuit design, simulation and optimization with QuSpect for DeepSeek Harness Web, Codex and Claude Code",
+  "license": "Apache-2.0",
+  "author": "Quspect",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/QuSpect/qupilot-plugin.git"
   },
-  "homepage": "https://github.com/QuSpect/qupilot-plugin",
+  "homepage": "https://github.com/QuSpect/qupilot-plugin#readme",
+  "keywords": [
+    "quantum-computing",
+    "quantum-circuits",
+    "quspect",
+    "qupilot",
+    "qupai",
+    "mcp",
+    "agent-skills",
+    "dsh",
+    "codex",
+    "claude-code"
+  ],
   "bugs": {
     "url": "https://github.com/QuSpect/qupilot-plugin/issues"
   },

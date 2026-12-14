@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "QuPilot",
-    "description": "用 dsh 当前模型设计量子线路，调用 QuSpect 绘图、模拟和求解优化问题。点击输入框旁的 QuPilot 登录 QuPai。"
+    "description": "用 DSH 当前模型设计量子线路，调用 QuSpect 绘图、模拟和求解优化问题。不登录即可在本机运行；点击输入框旁的 QuPilot 连接 QuPai 后可使用线上工具。"
   }
 }
