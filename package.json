@@ -5,12 +5,11 @@
   "license": "SEE LICENSE IN LICENSE",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/QuSpect/plugin.git",
-    "directory": "qupilot-plugin"
+    "url": "git+https://github.com/QuSpect/qupilot-plugin.git"
   },
-  "homepage": "https://github.com/QuSpect/plugin/tree/main/qupilot-plugin",
+  "homepage": "https://github.com/QuSpect/qupilot-plugin",
   "bugs": {
-    "url": "https://github.com/QuSpect/plugin/issues"
+    "url": "https://github.com/QuSpect/qupilot-plugin/issues"
   },
   "type": "module",
   "bin": {

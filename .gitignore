@@ -7,5 +7,5 @@ node_modules/
 .env.*
 .npmrc
 coverage/
-qupilot-plugin/client.js
-qupilot-plugin/dist/
+/client.js
+/dist/

@@ -4,7 +4,7 @@ The npm package is `@quspect/qupilot`. Its first release is **0.1.0**. This repo
 
 ## 1. Prepare a candidate
 
-Use a clean checkout of the intended commit with Node.js 24 and npm 11. Run all commands from `qupilot-plugin/`. Make sure the version in `package.json` and the root package entries in `package-lock.json` agree. For a later release, update the version and example tarball names before review.
+Use a clean checkout of the intended commit with Node.js 24 and npm 11. Run all commands from the repository root. Make sure the version in `package.json` and the root package entries in `package-lock.json` agree. For a later release, update the version and example tarball names before review.
 
 ```sh
 npm ci --ignore-scripts
