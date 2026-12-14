@@ -1,6 +1,6 @@
 {
   "name": "@quspect/qupilot",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "QuPilot for DeepSeek Harness Web, Codex and Claude Code with QuPai sign-in and QuSpect quantum simulations",
   "license": "SEE LICENSE IN LICENSE",
   "repository": {

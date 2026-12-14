@@ -63,7 +63,7 @@ DSH Web shows both cards above the final interpretation, including on replay whe
 
 ## Local archive
 
-If you already have `quspect-qupilot-0.1.0.tgz`, skip the build. To create it from the repository root, run
+If you already have `quspect-qupilot-0.1.1.tgz`, skip the build. To create it from the repository root, run
 
 ```sh
 npm ci --ignore-scripts
@@ -74,7 +74,7 @@ npm pack
 From the directory containing the archive, choose one of the following groups. Use a clean profile when testing a preview. The local archive still needs npm dependencies. Keep the archive in place for reinstallations.
 
 ```sh
-archive="$PWD/quspect-qupilot-0.1.0.tgz"
+archive="$PWD/quspect-qupilot-0.1.1.tgz"
 
 # DSH Web
 dsh plugin --profile web add "$archive"

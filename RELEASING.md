@@ -1,6 +1,6 @@
 # Releasing QuPilot
 
-The first npm version of `@quspect/qupilot` is **0.1.0**. An npm administrator publishes one reviewed archive for DSH Web, Codex and Claude Code. A Git push or tag does not publish this package.
+The first npm version of `@quspect/qupilot` is **0.1.1**. An npm administrator publishes one reviewed archive for DSH Web, Codex and Claude Code. A Git push or tag does not publish this package.
 
 ## 1. Build and inspect the candidate
 
@@ -10,8 +10,8 @@ Use a clean checkout of the intended commit with Node.js 24 and npm 11. For late
 npm ci --ignore-scripts
 npm test
 npm pack
-tar -tzf quspect-qupilot-0.1.0.tgz
-shasum -a 256 quspect-qupilot-0.1.0.tgz
+tar -tzf quspect-qupilot-0.1.1.tgz
+shasum -a 256 quspect-qupilot-0.1.1.tgz
 ```
 
 The build creates `client.js` for DSH, `dist/qupilot-mcp.cjs` for the other two clients and `dist/THIRD-PARTY-NOTICES.txt` for bundled dependencies. Verify the CLI, three adapters, shared modules, DSH metadata and icon, prompts, seven skills, 74 algorithm notes, documentation, license and notices. Exclude private server or SDK implementations, credentials, machine paths, test output and development dependencies.
@@ -21,7 +21,7 @@ The build creates `client.js` for DSH, `dist/qupilot-mcp.cjs` for the other two 
 Use a disposable OS user or independent test homes for all three clients. Run from the archive directory. Use a separate trusted test workspace for client sessions. Signing in, using a model and running tools may consume account resources.
 
 ```sh
-archive="$PWD/quspect-qupilot-0.1.0.tgz"
+archive="$PWD/quspect-qupilot-0.1.1.tgz"
 dsh plugin --profile web add "$archive"
 dsh web --dump-config
 npx --yes --package="$archive" qupilot install codex
@@ -44,7 +44,7 @@ Confirm access to `@quspect` with `npm whoami` in the administrator's terminal. 
 For the initial stable release, the administrator runs
 
 ```sh
-npm publish ./quspect-qupilot-0.1.0.tgz --access public --tag latest
+npm publish ./quspect-qupilot-0.1.1.tgz --access public --tag latest
 ```
 
 For a later beta, use a prerelease version such as `0.1.1-beta.1` and the `beta` tag together. See [npm publish](https://docs.npmjs.com/cli/v11/commands/npm-publish/) and [distribution tags](https://docs.npmjs.com/cli/v11/commands/npm-dist-tag/).
@@ -54,8 +54,8 @@ For a later beta, use a prerelease version such as `0.1.1-beta.1` and the `beta`
 In new test profiles with no local preview installed, run
 
 ```sh
-npm view @quspect/qupilot@0.1.0 version dist.integrity bin
-npx @quspect/qupilot@0.1.0 --version
+npm view @quspect/qupilot@0.1.1 version dist.integrity bin
+npx @quspect/qupilot@0.1.1 --version
 npx @quspect/qupilot@latest install dsh
 npx @quspect/qupilot@latest install codex
 npx @quspect/qupilot@latest install claude
