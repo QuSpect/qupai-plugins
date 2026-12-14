@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "QuPilot",
-    "description": "Design, draw and simulate quantum circuits with your DSH model and QuSpect. Open QuPilot beside the composer to sign in to QuPai."
+    "description": "Design, draw and simulate quantum circuits with your DSH model and QuSpect. Runs locally without a sign-in. Open QuPilot beside the composer to connect QuPai for the hosted tools."
   }
 }

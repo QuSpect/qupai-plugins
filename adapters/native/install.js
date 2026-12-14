@@ -14,7 +14,7 @@ const source = fileURLToPath(new URL('../../', import.meta.url))
 const market = 'quspect-local'
 const plugin = {
   name: 'qupilot', version: manifest.version, author: { name: 'QuSpect' },
-  description: 'Quantum circuits, simulation, measurement charts and optimization with QuSpect and QuPai.',
+  description: 'Quantum circuit design, simulation and optimization with QuSpect. Runs locally without a sign-in and adds hosted tools on QuPai.',
 }
 const id = plugin.name + '@' + market
 const marker = '.qupilot-managed.json'

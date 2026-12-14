@@ -1,12 +1,19 @@
-QuPilot for DeepSeek Harness, Codex and Claude Code
+QuPilot
+Copyright 2026 Quspect
 
-QuPilot, QuSpect and the orbit mark are QuPai product assets. The orbit
-mark is reproduced unchanged. QuSpect skill text has been adapted for
-the three clients. The algorithm index contains Chinese summaries by the
-QuPilot team, with references to the Quantum Algorithm Zoo
-(https://quantumalgorithmzoo.org/, snapshot 2026-08-09) and the sources
-cited in the individual entries. External projects and publications retain
-their own terms. This distribution includes no QuSpect SDK implementation.
+QuPilot for DeepSeek Harness, Codex and Claude Code is licensed under the
+Apache License, Version 2.0. See LICENSE.
+
+QuPilot, QuSpect, QuPai and the orbit mark are names and marks of Quspect.
+The license grants no right to use them beyond what its section 6 allows.
+The orbit mark is reproduced unchanged.
+
+The QuSpect skill text has been adapted for the three clients. The algorithm
+index contains Chinese summaries by the QuPilot team, with references to the
+Quantum Algorithm Zoo (https://quantumalgorithmzoo.org/, snapshot 2026-08-09)
+and the sources cited in the individual entries. External projects and
+publications retain their own terms. This distribution includes no QuSpect
+SDK implementation.
 
 The DSH MCP client and optional PNG renderer are installed by the package
 manager and retain their own licenses. The standalone local MCP process for

@@ -1,17 +1,17 @@
 # Releasing QuPilot
 
-The first npm version of `@quspect/qupilot` is **0.1.1**. An npm administrator publishes one reviewed archive for DSH Web, Codex and Claude Code. A Git push or tag does not publish this package.
+`@quspect/qupilot` has been on npm since 0.1.1. An npm administrator publishes one reviewed archive for DSH Web, Codex and Claude Code. A Git push or tag does not publish this package. The examples below use 0.1.2.
 
 ## 1. Build and inspect the candidate
 
-Use a clean checkout of the intended commit with Node.js 24 and npm 11. For later releases update both package manifests, the lockfile root entry and the example tarball names.
+Use a clean checkout of the intended commit with Node.js 24 and npm 11. For each release update `package.json`, the lockfile root entry and the example tarball names in this file and both READMEs, then tag the merged commit `v<version>`.
 
 ```sh
 npm ci --ignore-scripts
 npm test
 npm pack
-tar -tzf quspect-qupilot-0.1.1.tgz
-shasum -a 256 quspect-qupilot-0.1.1.tgz
+tar -tzf quspect-qupilot-0.1.2.tgz
+shasum -a 256 quspect-qupilot-0.1.2.tgz
 ```
 
 The build creates `client.js` for DSH, `dist/qupilot-mcp.cjs` for the other two clients and `dist/THIRD-PARTY-NOTICES.txt` for bundled dependencies. Verify the CLI, three adapters, shared modules, DSH metadata and icon, prompts, seven skills, 74 algorithm notes, documentation, license and notices. Exclude private server or SDK implementations, credentials, machine paths, test output and development dependencies.
@@ -21,7 +21,7 @@ The build creates `client.js` for DSH, `dist/qupilot-mcp.cjs` for the other two 
 Use a disposable OS user or independent test homes for all three clients. Run from the archive directory. Use a separate trusted test workspace for client sessions. Signing in, using a model and running tools may consume account resources.
 
 ```sh
-archive="$PWD/quspect-qupilot-0.1.1.tgz"
+archive="$PWD/quspect-qupilot-0.1.2.tgz"
 dsh plugin --profile web add "$archive"
 dsh web --dump-config
 npx --yes --package="$archive" qupilot install codex
@@ -39,23 +39,25 @@ claude plugin validate "$HOME/.qupilot/marketplaces/claude/plugins/qupilot" --js
 
 ## 3. Publish manually
 
-Confirm access to `@quspect` with `npm whoami` in the administrator's terminal. Verify the chosen version is unpublished and the release owner approves public distribution. Match the SHA-256 digest to the tested candidate. Never share a one-time code or commit an npm token.
+Confirm access to `@quspect` with `npm whoami --registry https://registry.npmjs.org` in the administrator's terminal. Verify the chosen version is unpublished and the release owner approves public distribution. Match the SHA-256 digest to the tested candidate. Never share a one-time code or commit an npm token.
 
-For the initial stable release, the administrator runs
+For a stable release, the administrator runs this in an interactive terminal, where npm can ask for the one-time code:
 
 ```sh
-npm publish ./quspect-qupilot-0.1.1.tgz --access public --tag latest
+npm publish ./quspect-qupilot-0.1.2.tgz --access public --tag latest --registry https://registry.npmjs.org
 ```
 
-For a later beta, use a prerelease version such as `0.1.1-beta.1` and the `beta` tag together. See [npm publish](https://docs.npmjs.com/cli/v11/commands/npm-publish/) and [distribution tags](https://docs.npmjs.com/cli/v11/commands/npm-dist-tag/).
+Name the registry explicitly: a machine whose default registry is a mirror cannot publish. The registry lists a new version a few minutes after the command returns, and serves its archive a few minutes after that.
+
+For a later beta, use a prerelease version such as `0.1.3-beta.1` and the `beta` tag together. See [npm publish](https://docs.npmjs.com/cli/v11/commands/npm-publish/) and [distribution tags](https://docs.npmjs.com/cli/v11/commands/npm-dist-tag/).
 
 ## 4. Verify registry installation
 
 In new test profiles with no local preview installed, run
 
 ```sh
-npm view @quspect/qupilot@0.1.1 version dist.integrity bin
-npx @quspect/qupilot@0.1.1 --version
+npm view @quspect/qupilot@0.1.2 version dist.integrity bin
+npx @quspect/qupilot@0.1.2 --version
 npx @quspect/qupilot@latest install dsh
 npx @quspect/qupilot@latest install codex
 npx @quspect/qupilot@latest install claude
