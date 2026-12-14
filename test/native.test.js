@@ -14,6 +14,10 @@ import { createBridge } from '../adapters/native/server.js'
 import { present } from '../adapters/native/artifacts.js'
 
 const key = 'qpk_' + 'b'.repeat(16) + '_' + 'x'.repeat(43)
+
+// A key in the developer's own environment must not sign these tests in.
+delete process.env.QUPAI_API_KEY
+delete process.env.QUPAI_SERVER
 const grant = { kind: 'grant', payload: { via: 'device', origin, secret: key } }
 const template = buildPreview()
 const circuitSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>'
@@ -156,6 +160,23 @@ for (const target of ['codex','claude']) {
     assert.equal(fx.calls.length, 1)
   })
 }
+
+test('signed out names the local run, and QUPAI_API_KEY connects without a stored grant', async t => {
+  t.after(() => { delete process.env.QUPAI_API_KEY })
+  const { client, fx, credentials } = await bridge(t, 'claude')
+  const [status] = (await client.listTools({})).tools
+  assert.match(status.description, /not connected/)
+  assert.match(status.description, /sandbox-sdk/)
+  assert.match(await manageAccount('status', 'claude', { credentials }), /signed out\. QuSpect still runs locally/)
+  assert.equal(fx.requests.length, 0)
+  process.env.QUPAI_API_KEY = key
+  assert.match(await manageAccount('status', 'claude', { credentials }), /22 QuSpect tools\. Connected by QUPAI_API_KEY\./)
+  assert.equal((await client.listTools({})).tools.length, 22)
+  assert.equal(credentials.readRecord(account), undefined)
+  assert.match(await manageAccount('logout', 'claude', { credentials }), /QUPAI_API_KEY is set here/)
+  delete process.env.QUPAI_API_KEY
+  assert.deepEqual((await client.listTools({})).tools.map(tool => tool.name), ['qupilot_status'])
+})
 
 test('expired grants and reflected keys never enter a native tool result or trigger a retry', async t => {
   const { call, credentials, fx } = await bridge(t)

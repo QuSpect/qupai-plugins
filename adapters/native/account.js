@@ -1,4 +1,4 @@
-import { authorize } from '../../shared/account.js'
+import { authorize, grantSource } from '../../shared/account.js'
 import { grants } from './storage.js'
 import { clientLabel, loginHelp, remote, safeReason } from './session.js'
 
@@ -13,6 +13,7 @@ export async function manageAccount(action, target, {
   if (action === 'logout') {
     credentials.clear()
     return 'Disconnected ' + label + ' locally. Revoke personal keys in QuPai account settings if needed. Other sign-ins are unchanged.'
+      + (await grantSource(credentials) === 'env' ? ' QUPAI_API_KEY is set here: a client started with it stays connected until it is unset.' : '')
   }
   if (action === 'login') {
     if (!cli && !terminal) throw new Error('Run QuPilot login in an interactive terminal to approve the sign-in privately.')
@@ -33,8 +34,9 @@ export async function manageAccount(action, target, {
   const session = remote(target, credentials)
   try {
     const catalog = await session.catalog()
-    if (!catalog) return label + ' is signed out. ' + loginHelp(target)
+    if (!catalog) return label + ' is signed out. QuSpect still runs locally without a sign-in. ' + loginHelp(target)
     return label + ' · QuPai connected · ' + catalog.size + ' QuSpect tools.'
+      + (await grantSource(credentials) === 'env' ? ' Connected by QUPAI_API_KEY.' : '')
       + (action === 'login' ? ' Refresh the plugin or start a new session.' : '')
   } catch (error) {
     throw new Error((action === 'login' ? 'Sign-in saved. ' : '') + safeReason(error, target))

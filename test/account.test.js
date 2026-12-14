@@ -3,11 +3,15 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { account, currentMember, origin } from '../shared/account.js'
+import { account, currentMember, grantSource, origin } from '../shared/account.js'
 import { accountSummary, authorize } from '../adapters/dsh/account.js'
 import { apply } from '../adapters/dsh/index.js'
 
 const key = 'qpk_' + 'a'.repeat(16) + '_' + 's'.repeat(43)
+
+// A key in the developer's own environment must not sign these tests in.
+delete process.env.QUPAI_API_KEY
+delete process.env.QUPAI_SERVER
 const start = {
   request_id: 'private-polling-handle', verification_url: origin + '/device',
   code: 'BCDF-GHJK', interval: 2, expires_in: 600,
@@ -197,4 +201,34 @@ test('a missing optional profile never exposes upstream errors or a stale identi
   })
   await assert.rejects(accountSummary(cred), /sign-in changed/)
   await assert.rejects(accountSummary(cred), /Sign in/)
+})
+
+test('a key from the environment is used only without a local sign-in, and only for this platform', async t => {
+  t.after(() => { delete process.env.QUPAI_API_KEY; delete process.env.QUPAI_SERVER })
+  const record = { kind: 'grant', payload: { origin, via: 'device', secret: key } }
+  const other = 'qpk_' + 'c'.repeat(16) + '_' + 'e'.repeat(43)
+  const none = { readRecord: () => undefined }, signedIn = { readRecord: () => record }
+  assert.equal(await currentMember(none), undefined)
+  assert.equal(await grantSource(none), undefined)
+  process.env.QUPAI_API_KEY = ' ' + other + '\n'
+  assert.deepEqual(await currentMember(none), { secret: other, expiresAt: null })
+  assert.equal(await grantSource(none), 'env')
+  assert.equal((await currentMember(signedIn)).secret, key)
+  assert.equal(await grantSource(signedIn), 'device')
+  process.env.QUPAI_SERVER = origin + '/'
+  assert.equal((await currentMember(none)).secret, other)
+  for (const server of ['https://qupai-dev.example', 'not a url']) {
+    process.env.QUPAI_SERVER = server
+    await assert.rejects(currentMember(none), error => /another QuPai platform/.test(error.message) && !error.message.includes(other))
+  }
+  delete process.env.QUPAI_SERVER
+  process.env.QUPAI_API_KEY = 'sk-something-else'
+  await assert.rejects(currentMember(none), error => /not a QuPai personal key/.test(error.message) && !error.message.includes('sk-'))
+})
+
+test('the account panel names a key that came from the environment', async t => {
+  t.after(() => { delete process.env.QUPAI_API_KEY })
+  t.mock.method(globalThis, 'fetch', async () => { throw Error('offline') })
+  process.env.QUPAI_API_KEY = key
+  assert.deepEqual(await accountSummary({ readRecord: () => undefined }), { via: 'env' })
 })

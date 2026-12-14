@@ -7,6 +7,10 @@ export const clientLabel = target => checkTarget(target) === 'codex' ? 'Codex' :
 export const loginCommand = target => 'npx ' + manifest.name + '@' + manifest.version + ' login ' + checkTarget(target)
 export const loginHelp = target => 'Sign in with QuPai in your own terminal: ' + loginCommand(target)
   + '. Then refresh the plugin or start a new session. Never share a key or code in chat.'
+// Signed out is a working state: QuSpect runs on the user's machine without QuPai.
+export const signedOutHelp = target => 'QuPai is not connected, so the hosted QuSpect tools are unavailable. '
+  + 'Continue locally: read the sandbox-sdk skill and run QuSpect on this machine. For the hosted tools: '
+  + loginHelp(target)
 
 export function safeReason(error, target) {
   if (!(error instanceof QuPilotError)) return 'QuSpect is unavailable. Check your connection and the QuPilot account.'

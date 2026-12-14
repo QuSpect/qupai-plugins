@@ -1,4 +1,4 @@
-import { account, authorize as grant, currentMember, memberFromRecord, origin, SignInError } from '../../shared/account.js'
+import { account, authorize as grant, currentMember, grantSource, origin, SignInError } from '../../shared/account.js'
 
 export const authorize = (session, sleep) => grant(session, sleep, 'QuPilot for DSH')
 
@@ -14,10 +14,10 @@ export const flow = {
 // The optional display name is for the account panel only. Leave it blank
 // when an older deployment has no profile endpoint, or the name is private.
 export async function accountSummary(credentials, signal) {
-  const record = await credentials.readRecord(account)
-  const grant = await memberFromRecord(record)
+  const via = await grantSource(credentials)
+  const grant = await currentMember(credentials)
   if (!grant) throw new SignInError('Sign in to QuPai with /qupilot login.')
-  const result = { via: record.payload.via }
+  const result = { via }
   if (grant.expiresAt) result.expiresAt = new Date(grant.expiresAt).toISOString()
   try {
     const response = await fetch(origin + '/v1/me', {

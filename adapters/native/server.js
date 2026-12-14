@@ -2,7 +2,7 @@ import { watchFile, unwatchFile } from 'node:fs'
 import { Server } from '@modelcontextprotocol/server'
 import manifest from '../../package.json' with { type: 'json' }
 import { grants } from './storage.js'
-import { loginHelp, remote, safeReason } from './session.js'
+import { remote, safeReason, signedOutHelp } from './session.js'
 import { present } from './artifacts.js'
 
 const statusName = 'qupilot_status'
@@ -28,7 +28,7 @@ export function createBridge(target, { instructions, template, home, credentials
   async function discover() {
     try {
       const catalog = await connection.catalog()
-      return catalog ? { catalog } : { reason: loginHelp(target) }
+      return catalog ? { catalog } : { reason: signedOutHelp(target) }
     } catch (error) { return { reason: safeReason(error, target) } }
   }
   server.setRequestHandler('tools/list', async () => {

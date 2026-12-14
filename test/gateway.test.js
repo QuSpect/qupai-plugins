@@ -4,6 +4,10 @@ import { origin } from '../shared/account.js'
 import { Gateway } from '../adapters/dsh/gateway.js'
 
 const secret = 'qpk_' + 'a'.repeat(16) + '_' + 's'.repeat(43)
+
+// A key in the developer's own environment must not sign these tests in.
+delete process.env.QUPAI_API_KEY
+delete process.env.QUPAI_SERVER
 const grant = { kind: 'grant', payload: { origin, secret, via: 'device' } }
 
 function tool(name, fields = []) {
@@ -83,13 +87,41 @@ function fixture(t, options = {}) {
   return { ctx, gateway, agent, exec, tools, calls, requests, events, files, deliveries }
 }
 
-test('signed out leaves only the loader, with no requests to QuPai', async t => {
-  const { ctx, gateway, requests, tools, exec } = fixture(t)
+test('signed out leaves only the loader, which points to a local run with no requests to QuPai', async t => {
+  const { ctx, gateway, requests, tools, exec, agent } = fixture(t)
   ctx.credentials.readRecord = () => undefined
   assert.equal(await gateway.discover(), undefined)
   assert.equal(tools.size, 1)
-  await assert.rejects(tools.get('mcp__quspect__load_tools').execute({ tools: ['run_sampling'] }, exec), /login/)
+  const reply = await tools.get('mcp__quspect__load_tools').execute({ tools: ['run_sampling'] }, exec)
+  assert.match(reply, /not connected/)
+  assert.match(reply, /sandbox-sdk/)
+  assert.match(reply, /qupilot login/)
+  assert.equal(agent.ctx.tools.size, 0)
   assert.equal(requests.length, 0)
+})
+
+test('QUPAI_API_KEY connects without a sign-in, and a sign-in made in DSH comes first', async t => {
+  const other = 'qpk_' + 'c'.repeat(16) + '_' + 'e'.repeat(43)
+  t.after(() => { delete process.env.QUPAI_API_KEY; delete process.env.QUPAI_SERVER })
+  const { ctx, gateway, requests } = fixture(t)
+  // Closing an earlier session sends its own DELETE later, so compare the calls that open one.
+  const keys = () => [...new Set(requests.filter(r => r.init.method === 'POST').map(r => r.init.headers.get('Authorization')))]
+  process.env.QUPAI_API_KEY = other
+  assert.ok((await gateway.discover()).has('inspect_circuit'))
+  assert.deepEqual(keys(), ['Bearer ' + secret])
+  gateway.reset()
+  requests.length = 0
+  ctx.credentials.readRecord = () => undefined
+  assert.ok((await gateway.discover()).has('inspect_circuit'))
+  assert.deepEqual(keys(), ['Bearer ' + other])
+  gateway.reset()
+  requests.length = 0
+  process.env.QUPAI_SERVER = 'https://other.example'
+  await assert.rejects(gateway.discover(), error => /another QuPai platform/.test(error.message) && !error.message.includes(other))
+  process.env.QUPAI_SERVER = origin
+  process.env.QUPAI_API_KEY = 'not-a-key'
+  await assert.rejects(gateway.discover(), /not a QuPai personal key/)
+  assert.deepEqual(keys(), [])
 })
 
 test('only the QuSpect endpoint receives the key, with no recorded-result or workspace arguments', async t => {
@@ -131,7 +163,8 @@ test('only requested tools load in the invoking agent and logout invalidates old
   await assert.rejects(inspect.execute({}, exec), /Authorization changed/)
   gateway.reset()
   assert.equal(agent.ctx.tools.size, 0)
-  await assert.rejects(load.execute({ tools: ['inspect_circuit'] }, exec))
+  assert.match(await load.execute({ tools: ['inspect_circuit'] }, exec), /not connected/)
+  assert.equal(agent.ctx.tools.size, 0)
   assert.equal(calls.length, 1)
 })
 

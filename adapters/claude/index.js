@@ -1,7 +1,7 @@
 // Claude Code uses a dot-prefixed manifest and its own MCP root token.
 export const claude = {
   id: 'claude',
-  guidance: 'Use the qupilot plugin skills and the QuSpect MCP tools available in Claude Code. Match the tool suffix when the client prefixes its name. Give the local preview paths before the interpretation. Never paste SVG, HTML, or a second plot in the terminal.',
+  guidance: 'Use the qupilot plugin skills and the QuSpect MCP tools available in Claude Code. When only qupilot_status is listed, QuPai is not connected: run locally as the sandbox-sdk skill describes. Match the tool suffix when the client prefixes its name. Give the local preview paths before the interpretation. Never paste SVG, HTML, or a second plot in the terminal.',
   files({ market, plugin }) {
     return {
       '.claude-plugin/marketplace.json': {

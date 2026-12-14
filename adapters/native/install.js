@@ -69,7 +69,8 @@ export function materialize(adapter, dir) {
   }
   for (const [path, data] of Object.entries(adapter.files({ market, plugin }))) put(join(dir, path), data)
   const guide = readFileSync(join(source, 'prompts/qupilot.md'), 'utf8').trim()
-  const instructions = [guide, adapter.guidance, 'When signed out, ask the user to run the login command themselves. '
+  const instructions = [guide, adapter.guidance, 'When signed out, run QuSpect locally as the sandbox-sdk skill '
+    + 'describes. For the hosted tools, ask the user to run the login command themselves. '
     + loginHelp(adapter.id)].join('\n\n')
   put(join(root, 'instructions.md'), instructions + '\n')
   for (const path of ['LICENSE', 'NOTICE', 'dist/THIRD-PARTY-NOTICES.txt', 'dist/qupilot-mcp.cjs']) {

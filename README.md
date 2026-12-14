@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) · [Source](https://github.com/QuSpect/qupilot-plugin) · [Release checklist](https://github.com/QuSpect/qupilot-plugin/blob/main/RELEASING.md)
 
-QuPilot adds QuSpect circuit diagrams, simulation, measurement charts and optimization to **DeepSeek Harness Web, Codex and Claude Code**. Keep your model and conversation in the client you use. Sign in to QuPai for hosted QuSpect tools.
+QuPilot adds QuSpect circuit diagrams, simulation, measurement charts and optimization to **DeepSeek Harness Web, Codex and Claude Code**. Keep your model and conversation in the client you use. Without a sign-in, the model runs open-source QuSpect on your own machine. Sign in to QuPai for the hosted QuSpect tools.
 
 ## Choose one client
 
@@ -20,6 +20,14 @@ Use Node.js 22.18 or later with npm and the selected client's CLI on your PATH. 
 
 **Codex and Claude Code.** The installer registers a local marketplace through the selected client's plugin manager and enables `qupilot@quspect-local`. The plugin files live under `~/.qupilot/marketplaces/<client>` independently of the npx cache. Keep that directory in place. Start a new session after installing or signing in. Use a workspace you trust and follow the client's normal plugin and MCP approval prompts. The client must be able to launch `node`. Each plugin provides seven skills and one MCP server named `quspect`.
 
+## Use it without signing in
+
+QuPilot works with no QuPai account. Signed out, the model follows the `sandbox-sdk` skill: it writes the circuit as a Python script, runs the open-source [`quspect`](https://pypi.org/project/quspect/) package on your machine and reports the script's output. Nothing is sent to QuPai.
+
+- You need Python 3.10 or later, and a client that is allowed to run code in your workspace. With `uv` installed nothing is added to your environment; otherwise the model installs `quspect` with pip.
+- A local run saves its diagram and distribution as SVG files in the workspace. DSH draws cards, and Codex and Claude Code write preview pages, only for the hosted tools.
+- Signing in adds the 22 hosted tools. It is never required for a calculation your machine can do.
+
 ## Sign in and disconnect
 
 Open the [QuPai device page](https://qupai.quspect.com/device), sign in and enter the short code shown by the DSH account panel or your terminal. Confirm the application name **QuPilot for DSH**, **QuPilot for Codex** or **QuPilot for Claude Code**. Never share passwords, keys or device codes in chat.
@@ -31,7 +39,9 @@ Open the [QuPai device page](https://qupai.quspect.com/device), sign in and ente
 | Check available tools | `/qupilot status` | `npx @quspect/qupilot@latest status codex` | `npx @quspect/qupilot@latest status claude` |
 | Disconnect locally | `/qupilot logout` | `npx @quspect/qupilot@latest logout codex` | `npx @quspect/qupilot@latest logout claude` |
 
-Each client connects separately. CLI reuse requires an existing QuPai CLI browser sign-in and stores only its fingerprint. Relink after changing the CLI account. If only `qupilot_status` appears in a native client, check status in the terminal, then reload the plugin or start a new session.
+Each client connects separately. CLI reuse requires an existing QuPai CLI browser sign-in and stores only its fingerprint. Relink after changing the CLI account. If only `qupilot_status` appears in a native client, QuPai is not connected and local runs still work. For the hosted tools, check status in the terminal, then reload the plugin or start a new session.
+
+**A key for servers and shared hosts.** Where nobody can approve in a browser, set `QUPAI_API_KEY` in the environment the client starts in. Make the key in the QuPai web app under **Settings › API keys**, where its secret is shown once. A sign-in made in the client comes first. The key is refused when `QUPAI_SERVER` names another QuPai platform. `logout` does not remove it: unset the variable and restart the client.
 
 ## Try it
 
@@ -46,6 +56,7 @@ DSH Web shows both cards above the final interpretation, including on replay whe
 ## Data and responsibilities
 
 - The selected client controls the model, tools and conversation. QuPilot sends tool inputs to `https://qupai.quspect.com/mcp/quspect` and returns results to the client. It makes no QuPai model calls and starts no QuPai sandbox or hardware job. Model usage and hosted simulation follow their respective account policies.
+- A local run stays on your machine: QuPilot sends nothing to QuPai while signed out.
 - The QuPai browser flow issues a personal key. Its server-side permissions can extend beyond QuSpect. DSH saves its grant in its credential store and can read the member display name for the account panel. Codex and Claude Code store separate grants in `~/.qupilot/accounts/{codex,claude}.json` under the OS user account. On POSIX the files are private (0600) in private directories (0700). Protect this directory. Local logout leaves other clients and the QuPai CLI signed in. Revoke issued keys in QuPai account settings.
 - Conversation history, workspaces and local results may contain circuit source and measurements. Uninstalling a plugin leaves these records and local grants in place. Log out first to remove the selected grant. Remove QuPilot through the client's plugin manager or run `dsh plugin --profile web remove @quspect/qupilot`, `codex plugin remove qupilot@quspect-local` or `claude plugin uninstall qupilot@quspect-local --scope user`.
 - Seven skills cover the circuit API, recipes, variational methods, an index of 74 algorithms, binary optimization, Max-Cut and local SDK examples. QuPilot recognizes 22 reviewed QuSpect tools. Availability depends on the service and grant. Hosted sampling and variational optimization support up to six qubits. Local SDK examples require a separate Python environment.
