@@ -1,8 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { circuitFiles, inlineCircuit } from '../figure-data.js'
-import { figureEvents, sampleData } from '../web/figures.js'
-import { distribution, tableText } from '../web/distribution.js'
+import { circuitFiles, inlineCircuit } from '../shared/figure-data.js'
+import { figureEvents } from '../adapters/dsh/web/figures.js'
+import { sampleData } from '../shared/sampling.js'
+import { distribution, tableText } from '../shared/distribution.js'
 
 const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="40"><g filter="url(#shadow)"><text x="1" y="1">H</text></g></svg>'
 const bell = { counts: { '11': 497, '00': 527 }, shots: 1024, seed: 0, num_clbits: 2,

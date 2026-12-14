@@ -3,11 +3,10 @@ name: variational
 description: VQE, QAOA, parameterized circuits, Pauli Hamiltonians, molecular energies and gradient checks.
 ---
 
-只加载本次任务需要的 QuSpect 工具。若工具已在当前清单中，可直接使用。用户同时要画图和采样时，先调用
-`mcp__quspect__load_tools({"tools":["render_circuit_svg","run_sampling"]})`，
-再调用 `mcp__quspect__render_circuit_svg` 和 `mcp__quspect__run_sampling`。
-下文使用工具短名。不要在终端中运行 MCP 工具。未登录时，请用户点击 QuPilot 登录 QuPai，
-或输入 `/qupilot login`，不要索取或读取密钥。引用文件的相对路径从本技能所在的目录起算。
+通过当前客户端提供的 QuSpect 工具执行操作。下文使用工具短名。用户同时要画图和采样时，
+对同一条线路先调用 `render_circuit_svg`，再调用 `run_sampling`，先展示结果再简要解读。
+未登录时，引导用户在客户端指定的入口完成 QuPai 授权，不要在对话中索取或读取密钥、密码或授权码。
+引用文件的相对路径从本技能所在的目录起算。
 
 # 变分量子算法(VQE / QAOA)
 

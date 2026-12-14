@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { origin } from '../account.js'
-import { Gateway } from '../gateway.js'
+import { origin } from '../shared/account.js'
+import { Gateway } from '../adapters/dsh/gateway.js'
 
 const secret = 'qpk_' + 'a'.repeat(16) + '_' + 's'.repeat(43)
 const grant = { kind: 'grant', payload: { origin, secret, via: 'device' } }
@@ -208,6 +208,15 @@ test('circuit files stay local and diagrams reach only the presentation metadata
   assert.equal(render.output.presentationMeta({}, { svg:'<script/>' }), null)
   assert.deepEqual(fx.deliveries, [])
   assert.equal(fx.events['tools/result'], undefined)
+})
+
+test('DSH rejects unsafe diagrams before writing even the companion files', async t => {
+  const files = [{ path: 'source.py', text: 'source' },
+    { path: 'circuit.svg', text: '<svg xmlns="http://www.w3.org/2000/svg"><script/></svg>' }]
+  const fx = fixture(t, { result: { content: [], _meta: { 'qupai/display-files': { files } } } })
+  const render = (await fx.gateway.discover()).get('render_circuit_svg')
+  await assert.rejects(render.execute({ code: 'example' }, fx.exec), /No safe QuSpect diagram/)
+  assert.equal(fx.files.size, 0)
 })
 
 test('restore only reviewed tool names using fresh schemas and no replay', async t => {

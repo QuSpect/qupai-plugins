@@ -1,11 +1,12 @@
-import { account, accountSummary, flow, SignInError } from './account.js'
+import { account, SignInError } from '../../shared/account.js'
+import { accountSummary, flow } from './account.js'
 import { Gateway } from './gateway.js'
 
 export const name = 'qupilot'
 export const inject = ['authorization', 'credentials', 'commands', 'tools', 'workingDirectory', 'fs', 'agents', 'connection']
 
 const fault = error => ({ state: 'error', message: error instanceof SignInError
-  ? error.message : 'QuPai connection failed. Check your network and /qupilot status.' })
+  ? error.message + (error.requiresLogin ? ' Run /qupilot login.' : '') : 'QuPai connection failed. Check your network and /qupilot status.' })
 const help = 'QuPilot · /qupilot login · /qupilot login cli · /qupilot status · /qupilot logout'
 const actions = new Set(['login', 'login cli', 'status', 'cancel', 'logout'])
 

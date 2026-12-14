@@ -3,8 +3,9 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { account, accountSummary, authorize, currentMember, origin } from '../account.js'
-import { apply } from '../index.js'
+import { account, currentMember, origin } from '../shared/account.js'
+import { accountSummary, authorize } from '../adapters/dsh/account.js'
+import { apply } from '../adapters/dsh/index.js'
 
 const key = 'qpk_' + 'a'.repeat(16) + '_' + 's'.repeat(43)
 const start = {

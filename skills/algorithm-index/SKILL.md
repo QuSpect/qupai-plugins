@@ -5,7 +5,7 @@ description: Find quantum algorithms and read their references for speedups, ass
 
 # 量子算法索引(Quantum Algorithm Zoo)
 
-本表列出 74 条量子算法。讨论复杂度、加速比和适用条件前，用 `read` 打开本技能目录下的
+本表列出 74 条量子算法。讨论复杂度、加速比和适用条件前，打开本技能目录下的
 `references/<slug>.md`，例如 HHL 对应 `references/linear-systems.md`。查最新进展时再核对文献。
 
 标记写的是一个实例怎么跑:`[本地可搭]` 有现成工具/技能能搭出可跑实例;`[部分可搭]` 能搭核心子程序或小例;`[工具可跑]` 没有配方,但小实例的 oracle 能用门搭出来,走 QuSpect 工具;`[本地模拟]` 小实例要在本地环境用 qiskit-aer 或 qutip(oracle 写成矩阵、超过工具的比特上限,或连续时间演化);`[规模过大]` 能体现算法的实例超出模拟器规模,讲透原理,至多跑缩小的子程序。后三个标记按算法结构估计,不是逐条跑过的结论,动手前先算比特数。

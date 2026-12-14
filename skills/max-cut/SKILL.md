@@ -3,11 +3,10 @@ name: max-cut
 description: Encode and verify weighted graph bipartitions, including balanced cuts and ties.
 ---
 
-只加载本次任务需要的 QuSpect 工具。若工具已在当前清单中，可直接使用。用户同时要画图和采样时，先调用
-`mcp__quspect__load_tools({"tools":["render_circuit_svg","run_sampling"]})`，
-再调用 `mcp__quspect__render_circuit_svg` 和 `mcp__quspect__run_sampling`。
-下文使用工具短名。不要在终端中运行 MCP 工具。未登录时，请用户点击 QuPilot 登录 QuPai，
-或输入 `/qupilot login`，不要索取或读取密钥。引用文件的相对路径从本技能所在的目录起算。
+通过当前客户端提供的 QuSpect 工具执行操作。下文使用工具短名。用户同时要画图和采样时，
+对同一条线路先调用 `render_circuit_svg`，再调用 `run_sampling`，先展示结果再简要解读。
+未登录时，引导用户在客户端指定的入口完成 QuPai 授权，不要在对话中索取或读取密钥、密码或授权码。
+引用文件的相对路径从本技能所在的目录起算。
 
 # 最大割(Max-Cut)→ solve_qubo / solve_ising
 
@@ -101,10 +100,10 @@ matrix = [[-2, 2, 2],
    objective_value 恢复的值核对;不一致说明矩阵构造有错。
 3. 平衡变体:数每组顶点数,必须恰好 K,否则该样本不可行。
 4. 互补解(全体翻转)割值相同,属正常,不要声称唯一解。
-5. n ≤ 20 时**必须**在工作区脚本里(用 `write` 写成命名 .py 后用 终端 运行 `python3 <path>`)穷举 2^n 交叉核对(平衡变体只数
+5. n ≤ 20 时**必须**在工作区脚本里(保存为 .py 文件后运行 `python3 <path>`)穷举 2^n 交叉核对(平衡变体只数
    Σx = K 的子集);不一致以穷举为准并如实报告。
 
-需要图示时在工作区绘图，保留全部节点、边、原始权重和分组，核对标签后用 `present` 交付。
+需要图示时在工作区绘图，保留全部节点、边、原始权重和分组，核对标签后通过客户端交付。
 
 ## 适用边界
 

@@ -6,10 +6,11 @@ import { fileURLToPath } from 'node:url'
 
 const root = new URL('../', import.meta.url)
 const read = file => readFileSync(new URL(file, root), 'utf8')
+const orbit = 'data:image/svg+xml;base64,' + Buffer.from(read('icon.svg')).toString('base64')
 
 function moduleBody(file) {
   const body = read(file)
-    .replace(/^import \{ [^\n]+ \} from '(?:\.\.\/figure-data|\.\/figures|\.\/distribution)\.js'\n/gm, '')
+    .replace(/^import \{ [^\n]+ \} from '(?:\.\.\/\.\.\/\.\.\/shared\/(?:figure-data|sampling|distribution)|\.\/figures)\.js'\n/gm, '')
     .replace(/^export (?=function |const )/gm, '')
   if (/^(?:import|export) /m.test(body)) throw new Error('Unhandled browser module declaration in ' + file)
   return body
@@ -22,14 +23,22 @@ function inject(template, marker, value) {
 }
 
 export function buildClient() {
-  const parts = ['figure-data.js', 'web/figures.js', 'web/distribution.js', 'web/figure-view.js']
-  const figures = parts.map(moduleBody).join('\n') + '\nconst figureStyles = ' + JSON.stringify(read('web/figures.css'))
-  const orbit = 'data:image/svg+xml;base64,' + Buffer.from(read('icon.svg')).toString('base64')
-  const account = 'const accountStyles = ' + JSON.stringify(read('web/account.css')) + '\nconst orbit = ' + JSON.stringify(orbit)
-  const template = inject(read('web/client.js'), '/* quspect:figures */', figures)
+  const parts = ['shared/figure-data.js', 'shared/sampling.js', 'shared/distribution.js',
+    'adapters/dsh/web/figures.js', 'adapters/dsh/web/figure-view.js']
+  const figures = parts.map(moduleBody).join('\n') + '\nconst figureStyles = ' + JSON.stringify(read('adapters/dsh/web/figures.css'))
+  const account = 'const accountStyles = ' + JSON.stringify(read('adapters/dsh/web/account.css')) + '\nconst orbit = ' + JSON.stringify(orbit)
+  const template = inject(read('adapters/dsh/web/client.js'), '/* quspect:figures */', figures)
   const source = inject(template, '/* qupilot:account */', account)
   new Script(source, { filename: 'client.js' })
   return source
+}
+
+// Both renderers use the same scale, uncertainty and full-shot denominator.
+export function buildPreview() {
+  const template = inject(read('adapters/native/preview.html'), '%%ORBIT%%', orbit)
+  const html = inject(template, '/* qupilot:distribution */', moduleBody('shared/distribution.js'))
+  new Script(html.match(/<script nonce="%%NONCE%%">([\s\S]+)<\/script>/)[1], { filename: 'preview.html' })
+  return html
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

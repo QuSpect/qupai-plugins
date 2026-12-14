@@ -78,7 +78,7 @@ print(f"{n_qubits} 比特,{len(hamiltonian)} 项,{len(excitations)} 个参数;HF
 
 ## 2. 工具:vqe_optimize
 
-`read` 两个文件,把 `ansatz.py` 的内容作为 `ansatz_code`、`hamiltonian.json` 的列表作为 `hamiltonian`,
+读取两个文件,把 `ansatz.py` 的内容作为 `ansatz_code`、`hamiltonian.json` 的列表作为 `hamiltonian`,
 `initial_params` 给每个 `t0, t1, …` 一个 0.01:
 
 ```
@@ -87,7 +87,7 @@ vqe_optimize(ansatz_code=<ansatz.py>, hamiltonian=<hamiltonian.json>, initial_pa
 
 成员会看到收敛图。工具的上限:至多 64 个参数、512 项、23 比特(迭代多的优化约到 20),`ansatz_code` 至多 2000 个语法节点
 (这段生成的代码 15 个参数约 880 个)。超出时先缩活性空间;仍不够就在本地环境用同一个引擎跑(下一节,
-也见 `quspect:sandbox-sdk` 的 `references/variational.md`)。
+也见 `sandbox-sdk` 的 `references/variational.md`)。
 
 ## 3. 本地环境自检或代替工具
 
