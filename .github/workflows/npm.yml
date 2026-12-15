@@ -1,0 +1,75 @@
+# Publishes one plugin to npm from its tag, <plugin>-v<version> (such as qupilot-v0.1.4). Run by hand only (Actions ›
+# npm › Run workflow): a push or a tag alone publishes nothing. With dry_run, the default, the plugin is built, tested
+# and packed, and nothing is uploaded.
+# It publishes with npm's trusted publishing: npm exchanges this job's GitHub OIDC token for a one-time token, so no
+# npm token is stored here. Each package names this repository and this file as its trusted publisher: renaming the
+# repository or the file, or running it on a self-hosted runner, breaks that (plugins/qupilot/RELEASING.md).
+name: npm
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The tag to publish, such as qupilot-v0.1.4
+        required: true
+        type: string
+      dry_run:
+        description: Build, test and pack only, upload nothing
+        type: boolean
+        default: true
+concurrency:
+  group: npm
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # trusted publishing: the OIDC token npm exchanges
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Read the plugin and the version from the tag
+        id: tag
+        run: |
+          if ! [[ "$TAG" =~ ^([a-z0-9]+(-[a-z0-9]+)*)-v([0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?)$ ]]; then
+            echo "::error::a tag such as qupilot-v0.1.4 or qupilot-v0.1.5-beta.1, not $TAG"; exit 1
+          fi
+          {
+            echo "plugin=${BASH_REMATCH[1]}"
+            echo "version=${BASH_REMATCH[3]}"
+            if [ -n "${BASH_REMATCH[4]}" ]; then echo "channel=beta"; else echo "channel=latest"; fi
+          } >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Check the tag is on main and matches the package
+        env:
+          PLUGIN: ${{ steps.tag.outputs.plugin }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          git merge-base --is-ancestor HEAD origin/main || { echo "::error::$TAG is not on main"; exit 1; }
+          cd "plugins/$PLUGIN"
+          found=$(node -p 'require("./package.json").version')
+          [ "$found" = "$VERSION" ] || { echo "::error::$TAG, but plugins/$PLUGIN/package.json says $found"; exit 1; }
+      - name: Build, test and pack
+        working-directory: plugins/${{ steps.tag.outputs.plugin }}
+        run: |
+          npm ci --ignore-scripts
+          npm test
+          mkdir "$RUNNER_TEMP/pack"
+          npm pack --pack-destination "$RUNNER_TEMP/pack"
+          sha256sum "$RUNNER_TEMP/pack/"*.tgz
+      - name: Publish
+        if: ${{ !inputs.dry_run }}
+        env:
+          CHANNEL: ${{ steps.tag.outputs.channel }}
+        run: npm publish "$RUNNER_TEMP/pack/"*.tgz --access public --tag "$CHANNEL"

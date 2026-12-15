@@ -1,174 +1,35 @@
-# QuPilot
+# QuPai plugins
 
-[![npm](https://img.shields.io/npm/v/%40quspect%2Fqupilot)](https://www.npmjs.com/package/@quspect/qupilot)
-[![License](https://img.shields.io/badge/license-Apache--2.0-green)](https://github.com/QuSpect/qupilot-plugin/blob/main/LICENSE)
+Plugins that bring [QuPai](https://qupai.quspect.com) tools to the AI app you already use. Each one is separate: install only what you need.
 
-[简体中文](https://github.com/QuSpect/qupilot-plugin/blob/main/docs/README.zh-CN.md) · [Source](https://github.com/QuSpect/qupilot-plugin) · [Release checklist](https://github.com/QuSpect/qupilot-plugin/blob/main/RELEASING.md)
-
-QuPilot brings quantum circuit design, simulation and optimization with [QuSpect](https://pypi.org/project/quspect/) to **DeepSeek Harness (DSH) Web, Codex and Claude Code**. You keep the model and the conversation of the client you already use.
-
-- **Works without an account.** Signed out, the model writes QuSpect code and runs the open-source SDK on your own machine.
-- **Hosted tools when you sign in.** A QuPai sign-in adds 22 reviewed QuSpect tools for diagrams, sampling, noise, compilation, variational methods and binary optimization.
-- **Skills for the model.** Seven skills cover the circuit API, standard circuits, VQE and QAOA, QUBO and Ising models, Max-Cut, local SDK use and an index of 74 quantum algorithms.
-- **Results you can read.** DSH shows circuit and measurement cards in the conversation. Codex and Claude Code get offline preview pages.
-
-## Contents
-
-- [Requirements](#requirements)
-- [Install](#install)
-- [Try it](#try-it)
-- [Use it without signing in](#use-it-without-signing-in)
-- [Connect to QuPai](#connect-to-qupai)
-- [What you see](#what-you-see)
-- [Limits](#limits)
-- [Data and privacy](#data-and-privacy)
-- [Uninstall](#uninstall)
-- [Development](#development)
-- [License](#license)
-
-## Requirements
-
-- Node.js 22.18 or later with npm, and the command-line tool of the client you choose on your `PATH`. DSH Web also needs pnpm.
-- For local runs: Python 3.10 or later, and a client that is allowed to run code in your workspace.
-- Tested on macOS with Node.js 24, DSH 0.3.0-rc.1, pnpm 11, Codex CLI 0.177.4 and Claude Code 2.1.346.
-
-## Install
-
-Run the command for your client. Run it again to update.
-
-| Client | Install or update |
-| --- | --- |
-| DSH Web | `npx @quspect/qupilot@latest install dsh` |
-| Codex | `npx @quspect/qupilot@latest install codex` |
-| Claude Code | `npx @quspect/qupilot@latest install claude` |
-
-**DSH Web.** Stop Web before changing its profile from a terminal. `install` without a client name also means DSH. You can instead add `@quspect/qupilot` under **Plugins → Add plugin** and select **Enable now**. Then start `dsh web` and open **QuPilot** next to the composer.
-
-**Codex and Claude Code.** The installer registers a local marketplace through the client's own plugin manager and enables `qupilot@quspect-local`. The plugin files live in `~/.qupilot/marketplaces/<client>`, independent of the npx cache, so keep that directory. The client must be able to launch `node`. Start a new session after installing, in a workspace you trust, and follow the client's usual plugin and MCP approval prompts. Each plugin provides seven skills and one MCP server named `quspect`.
-
-**Migrating a DSH preview.** If you installed `@quspect/dsh-quspect` or `@qupai/dsh-qupilot` from a local archive, keep that archive at its original path and run `npx @quspect/qupilot@latest migrate dsh` once. It keeps the existing DSH sign-in and tries to restore the old package if the migration fails.
-
-## Try it
-
-> Draw a Bell circuit and simulate 1,024 computational-basis measurements with seed 7. Show the diagram and distribution first, then explain the result in one sentence.
-
-> Add an X gate to q0 just before measurement. Keep the other settings. Redraw, resample and compare.
-
-On an ideal simulator only 00 and 11 appear at first. After the X gate the two bits always differ. Counts in one basis alone cannot establish entanglement.
-
-## Use it without signing in
-
-QuPilot needs no QuPai account. Signed out, the model follows the `sandbox-sdk` skill: it writes the circuit as a Python script, runs the open-source [`quspect`](https://pypi.org/project/quspect/) package on your machine and reports the script's output. Nothing is sent to QuPai.
-
-- With `uv` installed, nothing is added to your Python environment. Otherwise the model installs `quspect` with pip.
-- A local run saves its diagram and distribution as SVG files in the workspace.
-- Signing in is never required for a calculation your machine can do.
-
-## Connect to QuPai
-
-Signing in adds the hosted tools. There are three ways to connect, and each client connects separately.
-
-### Sign in through the browser
-
-Start the sign-in from the client, open the [QuPai device page](https://qupai.quspect.com/device), sign in and enter the short code shown by the DSH account panel or your terminal. Confirm the application name **QuPilot for DSH**, **QuPilot for Codex** or **QuPilot for Claude Code** before approving.
-
-| Action | DSH conversation | Codex terminal | Claude Code terminal |
-| --- | --- | --- | --- |
-| Sign in | `/qupilot login` | `npx @quspect/qupilot@latest login codex` | `npx @quspect/qupilot@latest login claude` |
-| Check the connection | `/qupilot status` | `npx @quspect/qupilot@latest status codex` | `npx @quspect/qupilot@latest status claude` |
-| Disconnect locally | `/qupilot logout` | `npx @quspect/qupilot@latest logout codex` | `npx @quspect/qupilot@latest logout claude` |
-
-Never share a password, key or device code in chat.
-
-### Reuse a QuPai CLI sign-in
-
-If the `qupai` command is already signed in through the browser on this machine, choose **Use QuPai CLI** in the DSH panel, run `/qupilot login cli`, or add `--cli` to the terminal `login` command. QuPilot stores only a fingerprint of that sign-in. Connect again after changing the CLI account.
-
-### Use an API key on a server or shared host
-
-Where nobody can approve in a browser, set `QUPAI_API_KEY` in the environment the client starts in. Make the key in the QuPai web app under **Settings › API keys**, where its secret is shown once.
-
-- A sign-in made in the client comes first.
-- The key is refused when `QUPAI_SERVER` names another QuPai platform.
-- `logout` does not remove it. Unset the variable and restart the client.
-
-## What you see
-
-| | Hosted tools | Local run |
+| Plugin | What it is for | Works in |
 | --- | --- | --- |
-| DSH Web | A circuit card and a measurement card above the final answer, also when a saved conversation is reopened | SVG files in the workspace |
-| Codex and Claude Code | Offline `preview.html` pages in `~/.qupilot/results/`, with the SVG, source, available QASM and QSAL, and the sampling CSV and JSON beside them | SVG files in the workspace |
+| [QuPilot](plugins/qupilot) | Quantum circuit design, simulation and optimization with QuSpect | DeepSeek Harness Web, Codex, Claude Code |
 
-The preview pages offer zoom, counts, empirical frequencies, a log scale, error bars and downloads. Keep the exported files beside each page.
+## Install QuPilot
 
-If only `qupilot_status` is listed in Codex or Claude Code, QuPai is not connected and local runs still work. For the hosted tools, check the connection in the terminal, then reload the plugin or start a new session.
-
-## Limits
-
-- Everything is simulation. QuPilot starts no hardware job.
-- Hosted sampling and variational optimization support up to six qubits. Larger or custom simulations run locally with the SDK.
-- QuPilot recognizes 22 reviewed QuSpect tools. Which of them are available depends on the service and on your access.
-
-## Data and privacy
-
-- **Your client stays in charge.** The client you chose controls the model, the tools and the conversation. QuPilot makes no QuPai model calls and starts no QuPai sandbox.
-- **Signed out, nothing leaves your machine.** A local run sends nothing to QuPai.
-- **Signed in, tool inputs go to one address.** QuPilot sends them to `https://qupai.quspect.com/mcp/quspect` and returns the results to your client. Model usage and hosted simulation each follow their own account's policy.
-- **The sign-in is a personal key.** The browser flow issues one, and its permissions on the server can extend beyond QuSpect. DSH keeps it in its credential store and can read your display name for the account panel. Codex and Claude Code keep separate files in `~/.qupilot/accounts/`, private to your user account on POSIX systems (files 0600, directories 0700). Protect that directory.
-- **Disconnecting is local.** It leaves other clients and the QuPai CLI signed in. Revoke a key in QuPai under Settings › API keys.
-- **Records stay on disk.** Conversations, workspaces and local results can contain circuit source and measurements.
-
-## Uninstall
-
-Disconnect first to remove the stored sign-in, then remove the plugin through the client's plugin manager or with:
+You need Node.js 22.18 or later. Run the command for your app, and run it again to update.
 
 ```sh
-dsh plugin --profile web remove @quspect/qupilot
-codex plugin remove qupilot@quspect-local
-claude plugin uninstall qupilot@quspect-local --scope user
+npx @quspect/qupilot@latest install claude   # Claude Code
+npx @quspect/qupilot@latest install codex    # Codex
+npx @quspect/qupilot@latest install dsh      # DeepSeek Harness Web
 ```
 
-Uninstalling leaves conversations, results and other clients' sign-ins in place.
+The [QuPilot guide](plugins/qupilot#readme) covers signing in, examples, limits and privacy.
 
-## Development
+## How this repository is organized
 
-Building and testing need no private repository, account or model.
-
-```sh
-npm ci --ignore-scripts
-npm test
-npm pack
-```
-
-`npm pack` builds `client.js` for DSH and `dist/` for Codex and Claude Code, and writes `quspect-qupilot-0.1.3.tgz`. To try that archive before a release:
-
-```sh
-archive="$PWD/quspect-qupilot-0.1.3.tgz"
-
-# DSH Web, in a clean profile
-dsh plugin --profile web add "$archive"
-dsh web
-
-# Codex or Claude Code
-npx --yes --package="$archive" qupilot install codex
-npx --yes --package="$archive" qupilot login codex
-```
-
-Use `npx --yes --package="$archive" qupilot` in place of `npx @quspect/qupilot@latest` for `status` and `logout` too. DSH can also install from this repository's address under **Plugins → Add plugin**. It then builds the package itself and asks you to allow the build script.
+Each folder in `plugins/` is one plugin with its own version, tests, release guide and license file. A plugin with an npm package has its `package.json` there. Updating one plugin does not release the others.
 
 | Path | Contents |
 | --- | --- |
-| `shared/` | QuPai sign-in, the reviewed QuSpect tool list, result validation and chart math |
-| `prompts/`, `skills/` | The guidance and the seven skills, shared by all clients |
-| `adapters/dsh/` | The DSH plugin: tool loader, conversation cards and account panel |
-| `adapters/codex/`, `adapters/claude/` | Each client's manifest and plugin-manager operations |
-| `adapters/native/` | The local MCP process and preview pages that Codex and Claude Code share |
-| `test/` | Unit tests, run with `npm test` |
+| `plugins/<name>/` | One plugin |
+| `.github/workflows/check.yml` | Builds, tests and packs each npm plugin on every pull request |
+| `.github/workflows/npm.yml` | Publishes one plugin to npm from its tag, `<name>-v<version>`, when a maintainer starts it |
 
-The package contains no QuPai account service, no remote MCP implementation and no QuSpect SDK code. Releases follow the [release checklist](https://github.com/QuSpect/qupilot-plugin/blob/main/RELEASING.md).
+To add an npm plugin, create `plugins/<name>/` with a `package.json` whose `test` script runs its tests and whose `repository.directory` names the folder, then add `<name>` to the list in `check.yml`.
 
 ## License
 
-QuPilot is licensed under the [Apache License 2.0](https://github.com/QuSpect/qupilot-plugin/blob/main/LICENSE). See [NOTICE](https://github.com/QuSpect/qupilot-plugin/blob/main/NOTICE) for attributions. The bundled local MCP process includes third-party components, whose licenses are distributed with it in `THIRD-PARTY-NOTICES.txt`.
-
-QuPilot, QuSpect, QuPai and the orbit mark are names and marks of Quspect. The license does not grant the right to use them.
+Each plugin carries its own license. QuPilot and the files at the root of this repository are under the [Apache License 2.0](LICENSE). QuPilot, QuSpect, QuPai and the orbit mark are names and marks of Quspect, and the license does not grant the right to use them.

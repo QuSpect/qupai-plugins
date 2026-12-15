@@ -1,9 +1,9 @@
 # QuPilot
 
 [![npm](https://img.shields.io/npm/v/%40quspect%2Fqupilot)](https://www.npmjs.com/package/@quspect/qupilot)
-[![License](https://img.shields.io/badge/license-Apache--2.0-green)](https://github.com/QuSpect/qupilot-plugin/blob/main/LICENSE)
+[![License](https://img.shields.io/badge/license-Apache--2.0-green)](https://github.com/QuSpect/qupai-plugins/blob/main/plugins/qupilot/LICENSE)
 
-[English](https://github.com/QuSpect/qupilot-plugin#readme) · [源代码](https://github.com/QuSpect/qupilot-plugin) · [发版流程](https://github.com/QuSpect/qupilot-plugin/blob/main/RELEASING.md)
+[English](https://github.com/QuSpect/qupai-plugins/tree/main/plugins/qupilot#readme) · [源代码](https://github.com/QuSpect/qupai-plugins/tree/main/plugins/qupilot) · [发版流程](https://github.com/QuSpect/qupai-plugins/blob/main/plugins/qupilot/RELEASING.md)
 
 QuPilot 把基于 [QuSpect](https://pypi.org/project/quspect/) 的量子线路设计、模拟和优化带到 **DeepSeek Harness (DSH) Web、Codex 和 Claude Code**。你继续使用各客户端自己的模型和对话。
 
@@ -140,10 +140,10 @@ npm test
 npm pack
 ```
 
-`npm pack` 生成 DSH 用的 `client.js`、Codex 和 Claude Code 用的 `dist/`，并写出 `quspect-qupilot-0.1.3.tgz`。发版前可以这样试用该安装包：
+`npm pack` 生成 DSH 用的 `client.js`、Codex 和 Claude Code 用的 `dist/`，并写出 `quspect-qupilot-0.1.4.tgz`。发版前可以这样试用该安装包：
 
 ```sh
-archive="$PWD/quspect-qupilot-0.1.3.tgz"
+archive="$PWD/quspect-qupilot-0.1.4.tgz"
 
 # DSH Web，使用干净的配置
 dsh plugin --profile web add "$archive"
@@ -154,7 +154,7 @@ npx --yes --package="$archive" qupilot install codex
 npx --yes --package="$archive" qupilot login codex
 ```
 
-查看状态或断开时，同样用 `npx --yes --package="$archive" qupilot` 代替 `npx @quspect/qupilot@latest`。DSH 也可以在 **插件 → 添加插件** 输入本仓库地址安装，此时它会自行构建并请你允许构建脚本。
+查看状态或断开时，同样用 `npx --yes --package="$archive" qupilot` 代替 `npx @quspect/qupilot@latest`。DSH 也可以从 GitHub 安装：`dsh plugin --profile web add "github:QuSpect/qupai-plugins#path:/plugins/qupilot"`。本仓库包含多个插件，地址中必须写明文件夹。此时 DSH 会自行构建并请你允许构建脚本。
 
 | 路径 | 内容 |
 | --- | --- |
@@ -165,10 +165,10 @@ npx --yes --package="$archive" qupilot login codex
 | `adapters/native/` | Codex 和 Claude Code 共用的本地 MCP 进程和预览页 |
 | `test/` | 单元测试，用 `npm test` 运行 |
 
-安装包不包含 QuPai 账号服务、远端 MCP 实现和 QuSpect SDK 代码。发版按[发版流程](https://github.com/QuSpect/qupilot-plugin/blob/main/RELEASING.md)进行。
+安装包不包含 QuPai 账号服务、远端 MCP 实现和 QuSpect SDK 代码。发版按[发版流程](https://github.com/QuSpect/qupai-plugins/blob/main/plugins/qupilot/RELEASING.md)进行。
 
 ## 许可证
 
-QuPilot 采用 [Apache License 2.0](https://github.com/QuSpect/qupilot-plugin/blob/main/LICENSE) 许可。署名信息见 [NOTICE](https://github.com/QuSpect/qupilot-plugin/blob/main/NOTICE)。随附的本地 MCP 进程包含第三方组件，其许可证在 `THIRD-PARTY-NOTICES.txt` 中一并分发。
+QuPilot 采用 [Apache License 2.0](https://github.com/QuSpect/qupai-plugins/blob/main/plugins/qupilot/LICENSE) 许可。署名信息见 [NOTICE](https://github.com/QuSpect/qupai-plugins/blob/main/plugins/qupilot/NOTICE)。随附的本地 MCP 进程包含第三方组件，其许可证在 `THIRD-PARTY-NOTICES.txt` 中一并分发。
 
 QuPilot、QuSpect、QuPai 和轨道标志是 Quspect 的名称和标志，本许可证不授予使用它们的权利。
