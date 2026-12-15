@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: QuPilot guide
+    url: https://github.com/QuSpect/qupai-plugins/tree/main/plugins/qupilot#readme
+    about: Installation, sign-in, limits and privacy.

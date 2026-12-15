@@ -1,0 +1,58 @@
+name: Bug report
+description: Something in a plugin does not work as its guide says.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Do not include keys, sign-in codes or private conversation content.
+  - type: dropdown
+    id: plugin
+    attributes:
+      label: Plugin
+      options: [QuPilot]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Plugin version
+      description: "For QuPilot: the output of `npx @quspect/qupilot@latest --version`."
+      placeholder: 0.1.5
+    validations:
+      required: true
+  - type: dropdown
+    id: host
+    attributes:
+      label: Host
+      options: [DeepSeek Harness Web, Codex, Claude Code]
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Operating system, Node.js version and host version.
+      placeholder: macOS 15, Node.js 24, Codex CLI 0.177
+    validations:
+      required: true
+  - type: dropdown
+    id: signed-in
+    attributes:
+      label: Signed in to QuPai
+      options: ["No", "Yes"]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The commands you ran or the request you gave the agent.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual result
+      description: What you expected, and what happened. Paste error messages as text.
+    validations:
+      required: true
