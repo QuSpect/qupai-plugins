@@ -2,6 +2,14 @@
 
 All notable changes to QuPilot (`@quspect/qupilot`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org).
 
+## 0.1.8 (2026-12-15)
+
+### Changed
+
+- The detail page in DeepSeek Harness lists what the plugin can do, two requests to try, what differs between signed out and signed in, and how to sign in. Version 0.1.7 showed only the picture.
+- The picture has no background of its own, so it fits light and dark themes.
+- The description shown in DeepSeek Harness is shorter; the details moved to the page below it.
+
 ## 0.1.7 (2026-12-15)
 
 ### Added

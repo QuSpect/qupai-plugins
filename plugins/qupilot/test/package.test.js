@@ -26,14 +26,20 @@ test('one package provides the QuPilot executable, DSH bundle and browser factor
   for (const locale of ['en', 'zh']) assert.equal(JSON.parse(text('locale/' + locale + '.json')).meta.title, 'QuPilot')
 })
 
-test('each locale names a DSH detail page of one packed, self-contained picture', () => {
+test('each locale names a DSH detail page that opens with one packed, self-contained picture', () => {
   assert.ok(pkg.files.includes('docs'))
   for (const locale of ['en', 'zh']) {
     const { detail, description } = JSON.parse(text('locale/' + locale + '.json')).meta
     assert.match(detail, /^docs\/[\w.-]+\.md$/)
-    assert.ok(description.length > 80)
-    const image = text(detail).trim().match(/^!\[[^\]\n]{20,}\]\(([\w.-]+\.svg)\)$/)
-    assert.ok(image, detail + ' is one image line with alternative text')
+    assert.ok(description.length > 40)
+    const page = text(detail)
+    const image = page.split('\n')[0].match(/^!\[[^\]\n]{20,}\]\(([\w.-]+\.svg)\)$/)
+    assert.ok(image, detail + ' opens with an image line that has alternative text')
+    // DSH drops raw HTML and shows relative links as plain text, and shows one picture.
+    assert.equal(page.match(/!\[/g).length, 1)
+    assert.doesNotMatch(page, /<[a-z!/]/i)
+    assert.equal([...page.matchAll(/\]\(([^)]+)\)/g)].filter(m => m[1] !== image[1] && !m[1].startsWith('https://')).length, 0)
+    for (const command of ['/qupilot login', '/qupilot status', '/qupilot logout']) assert.ok(page.includes(command))
     const svg = text('docs/' + image[1])
     assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="640" height="300" viewBox="0 0 640 300">/)
     assert.doesNotMatch(svg, /<(text|style|script|foreignObject|image|animate)|font-family|href=|\son\w+=/)
