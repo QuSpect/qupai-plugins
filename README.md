@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/QuSpect/qupai-plugins/actions/workflows/check.yml"><img src="https://github.com/QuSpect/qupai-plugins/actions/workflows/check.yml/badge.svg" alt="check"></a>
-  <a href="https://www.npmjs.com/package/@quspect/qupilot"><img src="https://img.shields.io/npm/v/%40quspect%2Fqupilot?label=qupilot" alt="npm version of QuPilot"></a>
+  <a href="https://www.npmjs.com/package/@quspect/qupilot"><img src="https://img.shields.io/npm/v/%40quspect%2Fqupilot?label=qupilot&color=blue" alt="npm version of QuPilot"></a>
   <img src="https://img.shields.io/badge/node-%E2%89%A5%2022.18-brightgreen" alt="Node.js 22.18 or later">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="Apache-2.0"></a>
 </p>
@@ -40,7 +40,7 @@ QuPai plugins extend an AI coding agent with domain skills and tools from [QuPai
 
 | Plugin | Description | Package | Version | License |
 | --- | --- | --- | --- | --- |
-| [**QuPilot**](plugins/qupilot) | Quantum circuit design, simulation and optimization with [QuSpect](https://pypi.org/project/quspect/). Runs locally without an account. | [`@quspect/qupilot`](https://www.npmjs.com/package/@quspect/qupilot) | [![npm](https://img.shields.io/npm/v/%40quspect%2Fqupilot?label=)](https://www.npmjs.com/package/@quspect/qupilot) | Apache-2.0 |
+| [**QuPilot**](plugins/qupilot) | Quantum circuit design, simulation and optimization with [QuSpect](https://pypi.org/project/quspect/). Runs locally without an account. | [`@quspect/qupilot`](https://www.npmjs.com/package/@quspect/qupilot) | [![npm](https://img.shields.io/npm/v/%40quspect%2Fqupilot?label=&color=blue)](https://www.npmjs.com/package/@quspect/qupilot) | Apache-2.0 |
 
 ### Compatibility
 
@@ -81,7 +81,7 @@ Skill descriptions are in English. The instructions in QuPilot's skills are in C
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph local["User's machine"]
     host["Agent host<br/>DSH Web, Codex or Claude Code"]
     plugin["QuPai plugin<br/>skills and tools"]
@@ -89,7 +89,8 @@ flowchart LR
     host --> plugin
     plugin --> sdk
   end
-  plugin -. "signed in only" .-> cloud["QuPai hosted services"]
+  cloud["QuPai hosted services"]
+  plugin -. "signed in only" .-> cloud
 ```
 
 - **Local by default.** Without a sign-in, a plugin makes no request to QuPai. QuPilot simulates with the open-source QuSpect SDK on the user's machine.
