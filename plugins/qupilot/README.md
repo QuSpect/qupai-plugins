@@ -140,10 +140,10 @@ npm test
 npm pack
 ```
 
-`npm pack` builds `client.js` for DSH and `dist/` for Codex and Claude Code, and writes `quspect-qupilot-0.1.5.tgz`. To try that archive before a release:
+`npm pack` builds `client.js` for DSH and `dist/` for Codex and Claude Code, and writes `quspect-qupilot-0.1.6.tgz`. To try that archive before a release:
 
 ```sh
-archive="$PWD/quspect-qupilot-0.1.5.tgz"
+archive="$PWD/quspect-qupilot-0.1.6.tgz"
 
 # DSH Web, in a clean profile
 dsh plugin --profile web add "$archive"
