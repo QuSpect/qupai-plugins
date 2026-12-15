@@ -20,8 +20,17 @@
   <a href="#installation">Installation</a> ·
   <a href="#skills">Skills</a> ·
   <a href="#architecture">Architecture</a> ·
-  <a href="CONTRIBUTING.md">Contributing</a> ·
+  <a href="#documentation">Documentation</a> ·
   <a href="plugins/qupilot/docs/README.zh-CN.md">简体中文</a>
+</p>
+
+<p align="center">
+  <img src="docs/assets/qupilot-circuit.png" width="49%" alt="QuPilot's result page for a Bell circuit: the circuit diagram with zoom controls and exports">
+  <img src="docs/assets/qupilot-distribution.png" width="49%" alt="QuPilot's result page for 1,024 measurements of the Bell circuit: counts and frequencies for the states 00 and 11">
+</p>
+
+<p align="center">
+  <sub>QuPilot's result pages for a Bell circuit and 1,024 measurements of it.</sub>
 </p>
 
 ---
@@ -29,6 +38,14 @@
 ## Overview
 
 QuPai plugins extend an AI coding agent with domain skills and tools from [QuPai](https://qupai.quspect.com). The agent keeps its own model and conversation. Each plugin is an independent package with its own version, tests and release cycle.
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><b>Local first</b><br>A plugin works without an account. QuPilot simulates on the user's machine with the open-source QuSpect SDK.</td>
+    <td width="33%" valign="top"><b>Hosted services on sign-in</b><br>One QuPai sign-in adds hosted tools. Each plugin calls a fixed, reviewed list of them.</td>
+    <td width="33%" valign="top"><b>Native to each host</b><br>A plugin installs through the host's own plugin manager and leaves the model and the conversation to the host.</td>
+  </tr>
+</table>
 
 | Term | Meaning |
 | --- | --- |
@@ -40,7 +57,9 @@ QuPai plugins extend an AI coding agent with domain skills and tools from [QuPai
 
 | Plugin | Description | Package | Version | License |
 | --- | --- | --- | --- | --- |
-| [**QuPilot**](plugins/qupilot) | Quantum circuit design, simulation and optimization with [QuSpect](https://pypi.org/project/quspect/). Runs locally without an account. | [`@quspect/qupilot`](https://www.npmjs.com/package/@quspect/qupilot) | [![npm](https://img.shields.io/npm/v/%40quspect%2Fqupilot?label=&color=blue)](https://www.npmjs.com/package/@quspect/qupilot) | Apache-2.0 |
+| [**QuPilot**](plugins/qupilot) | Quantum circuit design, simulation and optimization with [QuSpect](https://pypi.org/project/quspect/). Runs locally without an account. | [`@quspect/qupilot`](https://www.npmjs.com/package/@quspect/qupilot) | [![npm](https://img.shields.io/npm/v/%40quspect%2Fqupilot?label=&color=blue)](plugins/qupilot/CHANGELOG.md) | Apache-2.0 |
+
+Plugins are in the 0.x series: interfaces can change between minor versions, and each change is recorded in the plugin's changelog.
 
 ### Compatibility
 
@@ -52,15 +71,21 @@ QuPilot requires Node.js 22.18 or later and is tested on macOS with DSH 0.3.0-rc
 
 ## Installation
 
-Install a plugin with its own command. The same command updates it.
+Install a plugin with its own command. Running the command again updates it.
 
-| Host | Command |
-| --- | --- |
-| DeepSeek Harness Web | `npx @quspect/qupilot@latest install dsh` |
-| Codex | `npx @quspect/qupilot@latest install codex` |
-| Claude Code | `npx @quspect/qupilot@latest install claude` |
+```sh
+npx @quspect/qupilot@latest install dsh      # DeepSeek Harness Web
+npx @quspect/qupilot@latest install codex    # Codex
+npx @quspect/qupilot@latest install claude   # Claude Code
+```
 
-Start a new session after installing. Requirements for each host, sign-in, limits and removal are documented in the plugin's guide: [QuPilot](plugins/qupilot#readme) ([简体中文](plugins/qupilot/docs/README.zh-CN.md)).
+Start a new session after installing. To confirm the installation and see whether the plugin is signed in:
+
+```sh
+npx @quspect/qupilot@latest status codex     # or: status claude
+```
+
+In DeepSeek Harness, enter `/qupilot status` in a conversation.
 
 ## Skills
 
@@ -113,24 +138,31 @@ flowchart LR
 │       ├── skills/           One folder per skill
 │       ├── prompts/          Routing from a task to a skill
 │       └── test/
-├── .github/workflows/
-│   ├── check.yml             Build, test and pack every plugin on each pull request
-│   └── npm.yml               Publish one plugin to npm from its tag
+├── .github/
+│   ├── ISSUE_TEMPLATE/       Forms for bug reports and requests
+│   ├── workflows/check.yml   Build, test and pack every plugin on each pull request
+│   └── workflows/npm.yml     Publish one plugin to npm from its tag
+├── docs/assets/              Images used in this file
 ├── CONTRIBUTING.md
 └── LICENSE
 ```
 
-## Contributing
+## Documentation
 
-Changes go through pull requests and must pass `check.yml`. [CONTRIBUTING.md](CONTRIBUTING.md) describes how to add a plugin or a skill and how to run the tests.
+| Document | Contents |
+| --- | --- |
+| [QuPilot guide](plugins/qupilot#readme) · [简体中文](plugins/qupilot/docs/README.zh-CN.md) | Requirements, installation, sign-in, results, limits, privacy, removal |
+| [QuPilot changelog](plugins/qupilot/CHANGELOG.md) | What changed in each version |
+| [QuPilot release checklist](plugins/qupilot/RELEASING.md) | How a version is built, tested and published |
+| [Contributing](CONTRIBUTING.md) | Development setup, adding a plugin or a skill, pull requests |
 
 ## Versioning and releases
 
-Each plugin has its own [semantic version](https://semver.org) and is released independently. A release is a tag of the form `<plugin>-v<version>`, for example `qupilot-v0.1.5`. `npm.yml` publishes the tagged plugin to npm when a maintainer starts it, and is a dry run by default. Release steps are in each plugin's checklist: [QuPilot](plugins/qupilot/RELEASING.md).
+Each plugin has its own [semantic version](https://semver.org) and is released independently. A release is a tag of the form `<plugin>-v<version>`, for example `qupilot-v0.1.5`, on a commit of `main`. `npm.yml` builds, tests and publishes the tagged plugin to npm with [trusted publishing](https://docs.npmjs.com/trusted-publishers), so the repository stores no npm token.
 
 ## Support
 
-Use [GitHub Issues](https://github.com/QuSpect/qupai-plugins/issues) for bug reports and requests. Include the plugin, its version, the host and the operating system. Do not include keys, sign-in codes or private conversation content.
+Use [GitHub Issues](https://github.com/QuSpect/qupai-plugins/issues/new/choose) for bug reports and requests; the forms ask for the plugin, its version, the host and the operating system. Do not include keys, sign-in codes or private conversation content.
 
 ## License
 

@@ -1,0 +1,45 @@
+# Changelog
+
+All notable changes to QuPilot (`@quspect/qupilot`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org).
+
+## 0.1.5 (2026-12-15)
+
+### Security
+
+- The MCP client and server libraries move from 2.2.0 to 2.5.0. This resolves GHSA-6prh-2h8m-c8cw in the client and GHSA-jm63-cq47-j5jp, GHSA-46jr-4wx8-v453 and GHSA-rvq5-wwqv-78pq in the server.
+
+### Changed
+
+- The bundled third-party notices include `@opentelemetry/api`, which the libraries now depend on.
+
+## 0.1.4 (not published to npm)
+
+### Changed
+
+- The source moved to `plugins/qupilot` in [QuSpect/qupai-plugins](https://github.com/QuSpect/qupai-plugins). Links in the package and the guides name the new place.
+- Installing in DeepSeek Harness from GitHub uses the address `github:QuSpect/qupai-plugins#path:/plugins/qupilot`.
+- Release tags are named `qupilot-v<version>`.
+
+## 0.1.3 (2026-12-14)
+
+### Fixed
+
+- The npm package page shows the English guide. The Chinese guide moved to `docs/README.zh-CN.md`.
+
+## 0.1.2 (2026-12-14)
+
+### Changed
+
+- QuPilot is licensed under the Apache License 2.0, with a `NOTICE` file. Version 0.1.1 was published with all rights reserved.
+- Both guides were rewritten.
+
+## 0.1.1 (2026-12-14)
+
+First release on npm.
+
+### Added
+
+- One package for DeepSeek Harness Web, Codex and Claude Code.
+- Seven skills and 22 reviewed QuSpect tools.
+- Signed out, the model runs the open-source QuSpect SDK on the user's machine.
+- `QUPAI_API_KEY` connects the plugin where nobody can approve a sign-in in a browser.
