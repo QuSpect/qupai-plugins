@@ -1,6 +1,6 @@
 {
   "name": "@quspect/qupilot",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Quantum circuit design, simulation and optimization with QuSpect for DeepSeek Harness Web, Codex and Claude Code",
   "license": "Apache-2.0",
   "author": "Quspect",
@@ -82,13 +82,13 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@modelcontextprotocol/client": "2.2.0"
+    "@modelcontextprotocol/client": "2.5.0"
   },
   "optionalDependencies": {
     "@resvg/resvg-js": "2.6.2"
   },
   "devDependencies": {
-    "@modelcontextprotocol/server": "2.2.0",
+    "@modelcontextprotocol/server": "2.5.0",
     "esbuild": "0.28.2"
   }
 }
