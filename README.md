@@ -25,8 +25,14 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/qupilot-circuit.png" width="49%" alt="QuPilot's result page for a Bell circuit: the circuit diagram with zoom controls and exports">
-  <img src="docs/assets/qupilot-distribution.png" width="49%" alt="QuPilot's result page for 1,024 measurements of the Bell circuit: counts and frequencies for the states 00 and 11">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/qupilot-circuit-dark.png">
+    <img src="docs/assets/qupilot-circuit.png" width="49%" alt="QuPilot's result page for a Bell circuit: the circuit diagram with zoom controls and exports">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/qupilot-distribution-dark.png">
+    <img src="docs/assets/qupilot-distribution.png" width="49%" alt="QuPilot's result page for 1,024 measurements of the Bell circuit: counts and frequencies for the states 00 and 11">
+  </picture>
 </p>
 
 <p align="center">
@@ -105,17 +111,12 @@ Skill descriptions are in English. The instructions in QuPilot's skills are in C
 
 ## Architecture
 
-```mermaid
-%%{init: {"theme": "neutral"}}%%
-flowchart LR
-  host["Agent host<br/>DSH Web, Codex or Claude Code"]
-  plugin["QuPai plugin<br/>skills and tools"]
-  sdk["QuSpect SDK<br/>open source, on the user's machine"]
-  cloud["QuPai hosted services"]
-  host --> plugin
-  plugin -- "local" --> sdk
-  plugin -. "signed in" .-> cloud
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-dark.svg">
+    <img src="docs/assets/architecture-light.svg" width="760" alt="An agent host loads a QuPai plugin. The plugin runs the QuSpect SDK on the user's machine, and calls QuPai hosted services only when signed in.">
+  </picture>
+</p>
 
 - **Local by default.** Without a sign-in, a plugin makes no request to QuPai. QuPilot simulates with the open-source QuSpect SDK on the user's machine.
 - **Hosted services on sign-in.** A QuPai sign-in adds hosted tools. QuPilot sends tool inputs to a single address, `https://qupai.quspect.com/mcp/quspect`, and exposes a fixed, reviewed list of tools.
