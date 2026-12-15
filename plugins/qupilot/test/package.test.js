@@ -26,6 +26,21 @@ test('one package provides the QuPilot executable, DSH bundle and browser factor
   for (const locale of ['en', 'zh']) assert.equal(JSON.parse(text('locale/' + locale + '.json')).meta.title, 'QuPilot')
 })
 
+test('each locale names a DSH detail page of one packed, self-contained picture', () => {
+  assert.ok(pkg.files.includes('docs'))
+  for (const locale of ['en', 'zh']) {
+    const { detail, description } = JSON.parse(text('locale/' + locale + '.json')).meta
+    assert.match(detail, /^docs\/[\w.-]+\.md$/)
+    assert.ok(description.length > 80)
+    const image = text(detail).trim().match(/^!\[[^\]\n]{20,}\]\(([\w.-]+\.svg)\)$/)
+    assert.ok(image, detail + ' is one image line with alternative text')
+    const svg = text('docs/' + image[1])
+    assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="640" height="300" viewBox="0 0 640 300">/)
+    assert.doesNotMatch(svg, /<(text|style|script|foreignObject|image|animate)|font-family|href=|\son\w+=/)
+    assert.ok(svg.length < 1048576)
+  }
+})
+
 test('the bundled client builds deterministically without browser-side modules or account secrets', () => {
   const client = buildClient()
   assert.equal(client, buildClient())

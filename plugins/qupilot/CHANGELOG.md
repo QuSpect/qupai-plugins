@@ -2,6 +2,16 @@
 
 All notable changes to QuPilot (`@quspect/qupilot`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org).
 
+## 0.1.7 (2026-12-15)
+
+### Added
+
+- A detail page for DeepSeek Harness: the plugin's page in **Plugins** shows a clearer description and one picture of a Bell circuit with its measurement result, in English and Chinese, in place of the full guide.
+
+### Changed
+
+- Both guides open with screenshots of the result pages, and the contents list is gone.
+
 ## 0.1.6 (2026-12-15)
 
 ### Changed
