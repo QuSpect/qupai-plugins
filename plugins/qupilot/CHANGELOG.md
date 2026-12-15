@@ -2,6 +2,13 @@
 
 All notable changes to QuPilot (`@quspect/qupilot`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org).
 
+## 0.1.9 (2026-12-15)
+
+### Changed
+
+- The picture on the detail page in DeepSeek Harness, and at the top of both guides, shows four results from seeded runs of the QuSpect SDK: a Grover search circuit, a GHZ state with and without noise, the H₂ energy curve by VQE, and a Max-Cut solution. It replaces the Bell circuit. `scripts/preview` holds the scripts that produce it.
+- The list of what the plugin can do names compilation to a device, noise models, chemistry and Hamiltonian evolution, and simulated annealing.
+
 ## 0.1.8 (2026-12-15)
 
 ### Changed

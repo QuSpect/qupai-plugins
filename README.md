@@ -25,18 +25,11 @@
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/qupilot-circuit-dark.png">
-    <img src="docs/assets/qupilot-circuit.png" width="49%" alt="QuPilot's result page for a Bell circuit: the circuit diagram with zoom controls and exports">
-  </picture>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/qupilot-distribution-dark.png">
-    <img src="docs/assets/qupilot-distribution.png" width="49%" alt="QuPilot's result page for 1,024 measurements of the Bell circuit: counts and frequencies for the states 00 and 11">
-  </picture>
+  <img src="docs/assets/qupilot-showcase.png" width="100%" alt="Four results from the QuSpect SDK that QuPilot drives: a Grover search circuit that finds the marked state in 93.2% of shots, a GHZ state with and without noise, the H2 energy curve by VQE, and a Max-Cut solution on 8 nodes">
 </p>
 
 <p align="center">
-  <sub>QuPilot's result pages for a Bell circuit and 1,024 measurements of it.</sub>
+  <sub>Real results from the open-source QuSpect SDK that QuPilot drives. <a href="plugins/qupilot/scripts/preview">How the picture is made</a>.</sub>
 </p>
 
 ---
@@ -74,6 +67,21 @@ Plugins are in the 0.x series: interfaces can change between minor versions, and
 | QuPilot | ✓ | ✓ | ✓ |
 
 QuPilot requires Node.js 22.18 or later and is tested on macOS with DSH 0.3.0-rc.1, Codex CLI 0.177.4 and Claude Code 2.1.346.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/qupilot-circuit-dark.png">
+    <img src="docs/assets/qupilot-circuit.png" width="49%" alt="QuPilot's result page for a Bell circuit: the circuit diagram with zoom controls and exports">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/qupilot-distribution-dark.png">
+    <img src="docs/assets/qupilot-distribution.png" width="49%" alt="QuPilot's result page for 1,024 measurements of the Bell circuit: counts and frequencies for the states 00 and 11">
+  </picture>
+</p>
+
+<p align="center">
+  <sub>QuPilot's result pages in Codex and Claude Code, for a Bell circuit and 1,024 measurements of it.</sub>
+</p>
 
 ## Installation
 
