@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "QuPilot",
-    "description": "用 DSH 当前模型设计、绘制、模拟和优化量子线路，由 QuSpect 提供能力。在对话中直接提出需求，例如“画一个 Bell 线路并采样 1024 次”。不登录时，模型在本机运行开源的 QuSpect SDK，需要 Python 3.10 或更高版本。点击输入框旁的 QuPilot 或输入 /qupilot login 连接 QuPai 后可使用线上工具，此时工具输入会发送到 qupai.quspect.com。QuPilot 自身不发起模型请求。",
+    "description": "用 DSH 当前模型设计、绘制、模拟和优化量子线路，由 QuSpect 提供能力。不登录即可在本机运行；点击输入框旁的 QuPilot 连接 QuPai 后可使用线上工具。",
     "detail": "docs/DETAIL.zh.md"
   }
 }

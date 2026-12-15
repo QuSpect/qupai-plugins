@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "QuPilot",
-    "description": "Design, draw, simulate and optimize quantum circuits with your DSH model and QuSpect. Ask in a conversation, for example \"Draw a Bell circuit and sample it 1,024 times\". Without a sign-in, the model runs the open-source QuSpect SDK on this machine, which needs Python 3.10 or later. To add the hosted tools, open QuPilot beside the composer or enter /qupilot login; tool inputs then go to qupai.quspect.com. QuPilot makes no model requests of its own.",
+    "description": "Design, draw, simulate and optimize quantum circuits with your DSH model and QuSpect. Runs on this machine without a sign-in. Open QuPilot beside the composer to add the hosted tools.",
     "detail": "docs/DETAIL.md"
   }
 }
