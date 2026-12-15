@@ -3,7 +3,7 @@
 [![npm](https://img.shields.io/npm/v/%40quspect%2Fqupilot)](https://www.npmjs.com/package/@quspect/qupilot)
 [![License](https://img.shields.io/badge/license-Apache--2.0-green)](https://github.com/QuSpect/qupai-plugins/blob/main/plugins/qupilot/LICENSE)
 
-[简体中文](https://github.com/QuSpect/qupai-plugins/blob/main/plugins/qupilot/docs/README.zh-CN.md) · [Source](https://github.com/QuSpect/qupai-plugins/tree/main/plugins/qupilot) · [Release checklist](https://github.com/QuSpect/qupai-plugins/blob/main/plugins/qupilot/RELEASING.md)
+[简体中文](https://github.com/QuSpect/qupai-plugins/blob/main/plugins/qupilot/docs/README.zh-CN.md) · [Source](https://github.com/QuSpect/qupai-plugins/tree/main/plugins/qupilot) · [Changelog](https://github.com/QuSpect/qupai-plugins/blob/main/plugins/qupilot/CHANGELOG.md) · [Release checklist](https://github.com/QuSpect/qupai-plugins/blob/main/plugins/qupilot/RELEASING.md)
 
 QuPilot brings quantum circuit design, simulation and optimization with [QuSpect](https://pypi.org/project/quspect/) to **DeepSeek Harness (DSH) Web, Codex and Claude Code**. You keep the model and the conversation of the client you already use.
 
@@ -12,19 +12,12 @@ QuPilot brings quantum circuit design, simulation and optimization with [QuSpect
 - **Skills for the model.** Seven skills cover the circuit API, standard circuits, VQE and QAOA, QUBO and Ising models, Max-Cut, local SDK use and an index of 74 quantum algorithms.
 - **Results you can read.** DSH shows circuit and measurement cards in the conversation. Codex and Claude Code get offline preview pages.
 
-## Contents
+<p align="center">
+  <img src="https://raw.githubusercontent.com/QuSpect/qupai-plugins/main/docs/assets/qupilot-circuit.png" width="49%" alt="QuPilot's result page for a Bell circuit: the circuit diagram with zoom controls and exports">
+  <img src="https://raw.githubusercontent.com/QuSpect/qupai-plugins/main/docs/assets/qupilot-distribution.png" width="49%" alt="QuPilot's result page for 1,024 measurements of the Bell circuit: counts and frequencies for the states 00 and 11">
+</p>
 
-- [Requirements](#requirements)
-- [Install](#install)
-- [Try it](#try-it)
-- [Use it without signing in](#use-it-without-signing-in)
-- [Connect to QuPai](#connect-to-qupai)
-- [What you see](#what-you-see)
-- [Limits](#limits)
-- [Data and privacy](#data-and-privacy)
-- [Uninstall](#uninstall)
-- [Development](#development)
-- [License](#license)
+<p align="center"><sub>Result pages for a Bell circuit and 1,024 measurements of it.</sub></p>
 
 ## Requirements
 
@@ -140,10 +133,10 @@ npm test
 npm pack
 ```
 
-`npm pack` builds `client.js` for DSH and `dist/` for Codex and Claude Code, and writes `quspect-qupilot-0.1.6.tgz`. To try that archive before a release:
+`npm pack` builds `client.js` for DSH and `dist/` for Codex and Claude Code, and writes `quspect-qupilot-0.1.7.tgz`. To try that archive before a release:
 
 ```sh
-archive="$PWD/quspect-qupilot-0.1.6.tgz"
+archive="$PWD/quspect-qupilot-0.1.7.tgz"
 
 # DSH Web, in a clean profile
 dsh plugin --profile web add "$archive"

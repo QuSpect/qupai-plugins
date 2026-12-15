@@ -3,7 +3,7 @@
 [![npm](https://img.shields.io/npm/v/%40quspect%2Fqupilot)](https://www.npmjs.com/package/@quspect/qupilot)
 [![License](https://img.shields.io/badge/license-Apache--2.0-green)](https://github.com/QuSpect/qupai-plugins/blob/main/plugins/qupilot/LICENSE)
 
-[English](https://github.com/QuSpect/qupai-plugins/tree/main/plugins/qupilot#readme) · [源代码](https://github.com/QuSpect/qupai-plugins/tree/main/plugins/qupilot) · [发版流程](https://github.com/QuSpect/qupai-plugins/blob/main/plugins/qupilot/RELEASING.md)
+[English](https://github.com/QuSpect/qupai-plugins/tree/main/plugins/qupilot#readme) · [源代码](https://github.com/QuSpect/qupai-plugins/tree/main/plugins/qupilot) · [更新记录](https://github.com/QuSpect/qupai-plugins/blob/main/plugins/qupilot/CHANGELOG.md) · [发版流程](https://github.com/QuSpect/qupai-plugins/blob/main/plugins/qupilot/RELEASING.md)
 
 QuPilot 把基于 [QuSpect](https://pypi.org/project/quspect/) 的量子线路设计、模拟和优化带到 **DeepSeek Harness (DSH) Web、Codex 和 Claude Code**。你继续使用各客户端自己的模型和对话。
 
@@ -12,19 +12,12 @@ QuPilot 把基于 [QuSpect](https://pypi.org/project/quspect/) 的量子线路�
 - **给模型用的技能。** 7 个技能涵盖线路 API、常用线路、VQE 和 QAOA、QUBO 和 Ising 模型、最大割、本地 SDK 用法，以及 74 个量子算法的索引。
 - **看得懂的结果。** DSH 在对话中显示线路图和测量分布卡片。Codex 和 Claude Code 生成可离线查看的预览页。
 
-## 目录
+<p align="center">
+  <img src="https://raw.githubusercontent.com/QuSpect/qupai-plugins/main/docs/assets/qupilot-circuit.png" width="49%" alt="QuPilot 的 Bell 线路结果页：线路图、缩放按钮和导出文件">
+  <img src="https://raw.githubusercontent.com/QuSpect/qupai-plugins/main/docs/assets/qupilot-distribution.png" width="49%" alt="QuPilot 的测量结果页：Bell 线路 1024 次采样中 00 和 11 的计数与频率">
+</p>
 
-- [环境要求](#环境要求)
-- [安装](#安装)
-- [试一次](#试一次)
-- [不登录直接使用](#不登录直接使用)
-- [连接 QuPai](#连接-qupai)
-- [你会看到什么](#你会看到什么)
-- [范围](#范围)
-- [数据与隐私](#数据与隐私)
-- [卸载](#卸载)
-- [开发](#开发)
-- [许可证](#许可证)
+<p align="center"><sub>Bell 线路及其 1024 次测量的结果页。</sub></p>
 
 ## 环境要求
 
@@ -140,10 +133,10 @@ npm test
 npm pack
 ```
 
-`npm pack` 生成 DSH 用的 `client.js`、Codex 和 Claude Code 用的 `dist/`，并写出 `quspect-qupilot-0.1.6.tgz`。发版前可以这样试用该安装包：
+`npm pack` 生成 DSH 用的 `client.js`、Codex 和 Claude Code 用的 `dist/`，并写出 `quspect-qupilot-0.1.7.tgz`。发版前可以这样试用该安装包：
 
 ```sh
-archive="$PWD/quspect-qupilot-0.1.6.tgz"
+archive="$PWD/quspect-qupilot-0.1.7.tgz"
 
 # DSH Web，使用干净的配置
 dsh plugin --profile web add "$archive"
