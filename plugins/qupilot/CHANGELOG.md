@@ -2,6 +2,12 @@
 
 All notable changes to QuPilot (`@quspect/qupilot`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org).
 
+## 0.1.6 (2026-12-15)
+
+### Changed
+
+- Releases are published from GitHub when a release tag is pushed, with npm trusted publishing. The plugin itself is unchanged.
+
 ## 0.1.5 (2026-12-15)
 
 ### Security
