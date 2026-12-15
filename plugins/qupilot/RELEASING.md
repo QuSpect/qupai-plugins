@@ -1,6 +1,6 @@
 # Releasing QuPilot
 
-`@quspect/qupilot` has been on npm since 0.1.1. One reviewed archive serves DSH Web, Codex and Claude Code. A maintainer starts each release by hand: a Git push or tag does not publish this package. Run the commands below in this folder, `plugins/qupilot`. The examples below use 0.1.4.
+`@quspect/qupilot` has been on npm since 0.1.1. One reviewed archive serves DSH Web, Codex and Claude Code. A maintainer starts each release by hand: a Git push or tag does not publish this package. Run the commands below in this folder, `plugins/qupilot`. The examples below use 0.1.5.
 
 ## 1. Build and inspect the candidate
 
@@ -10,8 +10,8 @@ Use a clean checkout of the intended commit with Node.js 24 and npm 11. For each
 npm ci --ignore-scripts
 npm test
 npm pack
-tar -tzf quspect-qupilot-0.1.4.tgz
-shasum -a 256 quspect-qupilot-0.1.4.tgz
+tar -tzf quspect-qupilot-0.1.5.tgz
+shasum -a 256 quspect-qupilot-0.1.5.tgz
 ```
 
 The build creates `client.js` for DSH, `dist/qupilot-mcp.cjs` for the other two clients and `dist/THIRD-PARTY-NOTICES.txt` for bundled dependencies. Verify the CLI, three adapters, shared modules, DSH metadata and icon, prompts, seven skills, 74 algorithm notes, documentation, license and notices. Exclude private server or SDK implementations, credentials, machine paths, test output and development dependencies.
@@ -21,7 +21,7 @@ The build creates `client.js` for DSH, `dist/qupilot-mcp.cjs` for the other two 
 Use a disposable OS user or independent test homes for all three clients. Run from the archive directory. Use a separate trusted test workspace for client sessions. Signing in, using a model and running tools may consume account resources.
 
 ```sh
-archive="$PWD/quspect-qupilot-0.1.4.tgz"
+archive="$PWD/quspect-qupilot-0.1.5.tgz"
 dsh plugin --profile web add "$archive"
 dsh web --dump-config
 npx --yes --package="$archive" qupilot install codex
@@ -39,7 +39,7 @@ claude plugin validate "$HOME/.qupilot/marketplaces/claude/plugins/qupilot" --js
 
 ## 3. Publish from GitHub
 
-1. In the repository's **Actions › npm › Run workflow**, enter the tag, such as `qupilot-v0.1.4`, and keep **dry run** checked. The run checks that the tag is on `main` and matches `package.json`, then builds, tests and packs, and uploads nothing.
+1. In the repository's **Actions › npm › Run workflow**, enter the tag, such as `qupilot-v0.1.5`, and keep **dry run** checked. The run checks that the tag is on `main` and matches `package.json`, then builds, tests and packs, and uploads nothing.
 2. Run it again with **dry run** unchecked. A stable version goes to the `latest` tag and a version such as `0.1.5-beta.1` goes to `beta`.
 
 The workflow stores no npm token. npm accepts it because `@quspect/qupilot` names this repository and `npm.yml` as its trusted publisher. An owner of the npm organization sets that up once, signed in with two-factor authentication, with Node.js 24.15 or later:
@@ -57,7 +57,7 @@ Use this when the workflow cannot run. Confirm access to `@quspect` with `npm wh
 For a stable release, the administrator runs this in an interactive terminal, where npm can ask for the one-time code:
 
 ```sh
-npm publish ./quspect-qupilot-0.1.4.tgz --access public --tag latest --registry https://registry.npmjs.org
+npm publish ./quspect-qupilot-0.1.5.tgz --access public --tag latest --registry https://registry.npmjs.org
 ```
 
 Name the registry explicitly: a machine whose default registry is a mirror cannot publish. The registry lists a new version a few minutes after the command returns, and serves its archive a few minutes after that.
@@ -69,8 +69,8 @@ For a beta, use a prerelease version such as `0.1.5-beta.1` and the `beta` tag t
 In new test profiles with no local preview installed, run
 
 ```sh
-npm view @quspect/qupilot@0.1.4 version dist.integrity bin
-npx @quspect/qupilot@0.1.4 --version
+npm view @quspect/qupilot@0.1.5 version dist.integrity bin
+npx @quspect/qupilot@0.1.5 --version
 npx @quspect/qupilot@latest install dsh
 npx @quspect/qupilot@latest install codex
 npx @quspect/qupilot@latest install claude
