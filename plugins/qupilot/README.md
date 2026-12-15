@@ -13,11 +13,10 @@ QuPilot brings quantum circuit design, simulation and optimization with [QuSpect
 - **Results you can read.** DSH shows circuit and measurement cards in the conversation. Codex and Claude Code get offline preview pages.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/QuSpect/qupai-plugins/main/docs/assets/qupilot-circuit.png" width="49%" alt="QuPilot's result page for a Bell circuit: the circuit diagram with zoom controls and exports">
-  <img src="https://raw.githubusercontent.com/QuSpect/qupai-plugins/main/docs/assets/qupilot-distribution.png" width="49%" alt="QuPilot's result page for 1,024 measurements of the Bell circuit: counts and frequencies for the states 00 and 11">
+  <img src="https://raw.githubusercontent.com/QuSpect/qupai-plugins/main/docs/assets/qupilot-showcase.png" width="100%" alt="Four results from the QuSpect SDK: a Grover search circuit that finds the marked state in 93.2% of shots, a GHZ state with and without noise, the H2 energy curve by VQE, and a Max-Cut solution on 8 nodes">
 </p>
 
-<p align="center"><sub>Result pages for a Bell circuit and 1,024 measurements of it.</sub></p>
+<p align="center"><sub>Real results from the open-source QuSpect SDK. <a href="https://github.com/QuSpect/qupai-plugins/tree/main/plugins/qupilot/scripts/preview">How the picture is made.</a></sub></p>
 
 ## Requirements
 
@@ -92,6 +91,13 @@ Where nobody can approve in a browser, set `QUPAI_API_KEY` in the environment th
 | DSH Web | A circuit card and a measurement card above the final answer, also when a saved conversation is reopened | SVG files in the workspace |
 | Codex and Claude Code | Offline `preview.html` pages in `~/.qupilot/results/`, with the SVG, source, available QASM and QSAL, and the sampling CSV and JSON beside them | SVG files in the workspace |
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/QuSpect/qupai-plugins/main/docs/assets/qupilot-circuit.png" width="49%" alt="QuPilot's result page for a Bell circuit: the circuit diagram with zoom controls and exports">
+  <img src="https://raw.githubusercontent.com/QuSpect/qupai-plugins/main/docs/assets/qupilot-distribution.png" width="49%" alt="QuPilot's result page for 1,024 measurements of the Bell circuit: counts and frequencies for the states 00 and 11">
+</p>
+
+<p align="center"><sub>Result pages for a Bell circuit and 1,024 measurements of it.</sub></p>
+
 The preview pages offer zoom, counts, empirical frequencies, a log scale, error bars and downloads. Keep the exported files beside each page.
 
 If only `qupilot_status` is listed in Codex or Claude Code, QuPai is not connected and local runs still work. For the hosted tools, check the connection in the terminal, then reload the plugin or start a new session.
@@ -133,10 +139,10 @@ npm test
 npm pack
 ```
 
-`npm pack` builds `client.js` for DSH and `dist/` for Codex and Claude Code, and writes `quspect-qupilot-0.1.8.tgz`. To try that archive before a release:
+`npm pack` builds `client.js` for DSH and `dist/` for Codex and Claude Code, and writes `quspect-qupilot-0.1.9.tgz`. To try that archive before a release:
 
 ```sh
-archive="$PWD/quspect-qupilot-0.1.8.tgz"
+archive="$PWD/quspect-qupilot-0.1.9.tgz"
 
 # DSH Web, in a clean profile
 dsh plugin --profile web add "$archive"

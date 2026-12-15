@@ -13,11 +13,10 @@ QuPilot 把基于 [QuSpect](https://pypi.org/project/quspect/) 的量子线路�
 - **看得懂的结果。** DSH 在对话中显示线路图和测量分布卡片。Codex 和 Claude Code 生成可离线查看的预览页。
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/QuSpect/qupai-plugins/main/docs/assets/qupilot-circuit.png" width="49%" alt="QuPilot 的 Bell 线路结果页：线路图、缩放按钮和导出文件">
-  <img src="https://raw.githubusercontent.com/QuSpect/qupai-plugins/main/docs/assets/qupilot-distribution.png" width="49%" alt="QuPilot 的测量结果页：Bell 线路 1024 次采样中 00 和 11 的计数与频率">
+  <img src="https://raw.githubusercontent.com/QuSpect/qupai-plugins/main/docs/assets/qupilot-showcase.zh.png" width="100%" alt="QuSpect SDK 的四个运行结果：93.2% 的采样找到目标态的 Grover 搜索线路、理想与含噪声的 GHZ 态、用 VQE 得到的 H2 能量曲线、8 个节点的最大割解">
 </p>
 
-<p align="center"><sub>Bell 线路及其 1024 次测量的结果页。</sub></p>
+<p align="center"><sub>由开源 QuSpect SDK 实际运行得到。 <a href="https://github.com/QuSpect/qupai-plugins/tree/main/plugins/qupilot/scripts/preview">这张图是怎样生成的。</a></sub></p>
 
 ## 环境要求
 
@@ -96,6 +95,13 @@ QuPilot 把基于 [QuSpect](https://pypi.org/project/quspect/) 的量子线路�
 
 如果 Codex 或 Claude Code 只列出 `qupilot_status`，说明没有连接 QuPai，本地运行不受影响。要用线上工具，请先在终端检查连接，再刷新插件或新开会话。
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/QuSpect/qupai-plugins/main/docs/assets/qupilot-circuit.png" width="49%" alt="QuPilot 的 Bell 线路结果页：线路图、缩放按钮和导出文件">
+  <img src="https://raw.githubusercontent.com/QuSpect/qupai-plugins/main/docs/assets/qupilot-distribution.png" width="49%" alt="QuPilot 的测量结果页：Bell 线路 1024 次采样中 00 和 11 的计数与频率">
+</p>
+
+<p align="center"><sub>Bell 线路及其 1024 次测量的结果页。</sub></p>
+
 ## 范围
 
 - 全部是模拟。QuPilot 不会提交量子真机任务。
@@ -133,10 +139,10 @@ npm test
 npm pack
 ```
 
-`npm pack` 生成 DSH 用的 `client.js`、Codex 和 Claude Code 用的 `dist/`，并写出 `quspect-qupilot-0.1.8.tgz`。发版前可以这样试用该安装包：
+`npm pack` 生成 DSH 用的 `client.js`、Codex 和 Claude Code 用的 `dist/`，并写出 `quspect-qupilot-0.1.9.tgz`。发版前可以这样试用该安装包：
 
 ```sh
-archive="$PWD/quspect-qupilot-0.1.8.tgz"
+archive="$PWD/quspect-qupilot-0.1.9.tgz"
 
 # DSH Web，使用干净的配置
 dsh plugin --profile web add "$archive"

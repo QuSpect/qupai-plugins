@@ -1,12 +1,14 @@
-![A Bell circuit beside its measurement result: 527 counts of 00 and 497 counts of 11 from 1,024 shots](preview.svg)
+![Four results from the QuSpect SDK: a Grover search circuit that finds the marked state in 93.2% of shots, a GHZ state with and without noise, the H2 energy curve by VQE, and a Max-Cut solution on 8 nodes](preview.png)
 
 ## What you can ask for
 
-- **Circuits.** Draw, inspect, optimize and transpile a circuit. Import OpenQASM, and export OpenQASM and QSAL.
-- **Simulation.** Sample a circuit with or without noise, read its state vector or density matrix, and compare distributions.
-- **Variational methods.** VQE and QAOA, Pauli Hamiltonians, molecular energies, expectation values and gradients.
-- **Optimization.** QUBO and Ising models, Max-Cut, constraints and penalties, and checks of candidate solutions.
+- **Circuits.** Build, draw and inspect circuits. Standard ones come ready: Bell and GHZ states, Grover search, the quantum Fourier transform.
+- **Compilation.** Optimize a circuit and transpile it to a device's native gates and coupling map, with routing. Import OpenQASM, and export OpenQASM and QSAL.
+- **Simulation and noise.** State-vector, density-matrix and Monte Carlo simulation. Depolarizing, damping and thermal-relaxation noise. Statistical comparison of two measured distributions.
+- **Chemistry and variational methods.** VQE and QAOA with exact gradients, Jordan-Wigner and Bravyi-Kitaev mappings, molecular energies such as H₂ and LiH, and circuits for Hamiltonian evolution.
+- **Optimization.** QUBO and Ising models with constraints and penalties, Max-Cut, simulated annealing, and a check of each candidate against the original objective.
 - **Algorithms.** An index of 74 quantum algorithms with their speedups, assumptions and sources.
+
 
 ## Try it
 
