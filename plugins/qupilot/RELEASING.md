@@ -1,6 +1,6 @@
 # Releasing QuPilot
 
-`@quspect/qupilot` has been on npm since 0.1.1. One reviewed archive serves DSH Web, Codex and Claude Code. A maintainer starts each release by hand: a Git push or tag does not publish this package. Run the commands below in this folder, `plugins/qupilot`. The examples below use 0.1.5.
+`@quspect/qupilot` has been on npm since 0.1.1. One reviewed archive serves DSH Web, Codex and Claude Code. Pushing a release tag publishes the package from GitHub; a push to a branch publishes nothing. Run the commands below in this folder, `plugins/qupilot`. The examples below use 0.1.5.
 
 ## 1. Build and inspect the candidate
 
@@ -39,8 +39,18 @@ claude plugin validate "$HOME/.qupilot/marketplaces/claude/plugins/qupilot" --js
 
 ## 3. Publish from GitHub
 
-1. In the repository's **Actions › npm › Run workflow**, enter the tag, such as `qupilot-v0.1.5`, and keep **dry run** checked. The run checks that the tag is on `main` and matches `package.json`, then builds, tests and packs, and uploads nothing.
-2. Run it again with **dry run** unchecked. A stable version goes to the `latest` tag and a version such as `0.1.5-beta.1` goes to `beta`.
+Pushing the tag publishes the plugin. Nobody types a one-time code.
+
+1. Tag the merged commit and push the tag:
+
+   ```sh
+   git tag -a qupilot-v0.1.5 -m "QuPilot 0.1.5" <merge commit>
+   git push origin qupilot-v0.1.5
+   ```
+
+2. `npm.yml` starts by itself. It checks that the tag is on `main` and matches `package.json`, then builds, tests, packs and publishes. A stable version goes to the `latest` tag and a version such as `0.1.6-beta.1` goes to `beta`. A version npm already has is left alone.
+
+To rehearse a release without uploading, start the workflow by hand under **Actions › npm › Run workflow**, enter the tag and keep **dry run** checked.
 
 The workflow stores no npm token. npm accepts it because `@quspect/qupilot` names this repository and `npm.yml` as its trusted publisher. An owner of the npm organization sets that up once, signed in with two-factor authentication, with Node.js 24.15 or later:
 
@@ -48,7 +58,7 @@ The workflow stores no npm token. npm accepts it because `@quspect/qupilot` name
 npx -y npm@12.2.3 trust github @quspect/qupilot --file npm.yml --repo QuSpect/qupai-plugins --allow-publish --registry https://registry.npmjs.org
 ```
 
-npm drops a new setup that no publish has used within two days, so run it shortly before the first release that needs it. Renaming the repository or the workflow file means setting it up again. Anyone who can run this repository's workflows can publish, so keep write access to the people who release.
+npm drops a new setup that no publish has used within two days, so run it shortly before the first release that needs it. Renaming the repository or the workflow file means setting it up again. Anyone who can push a tag to this repository can publish what is on `main`, so keep write access to the people who release.
 
 ### Publish by hand
 
