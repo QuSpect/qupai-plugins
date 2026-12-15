@@ -81,16 +81,15 @@ Skill descriptions are in English. The instructions in QuPilot's skills are in C
 ## Architecture
 
 ```mermaid
-flowchart TB
-  subgraph local["User's machine"]
-    host["Agent host<br/>DSH Web, Codex or Claude Code"]
-    plugin["QuPai plugin<br/>skills and tools"]
-    sdk["QuSpect SDK<br/>open source, local simulation"]
-    host --> plugin
-    plugin --> sdk
-  end
+%%{init: {"theme": "neutral"}}%%
+flowchart LR
+  host["Agent host<br/>DSH Web, Codex or Claude Code"]
+  plugin["QuPai plugin<br/>skills and tools"]
+  sdk["QuSpect SDK<br/>open source, on the user's machine"]
   cloud["QuPai hosted services"]
-  plugin -. "signed in only" .-> cloud
+  host --> plugin
+  plugin -- "local" --> sdk
+  plugin -. "signed in" .-> cloud
 ```
 
 - **Local by default.** Without a sign-in, a plugin makes no request to QuPai. QuPilot simulates with the open-source QuSpect SDK on the user's machine.
