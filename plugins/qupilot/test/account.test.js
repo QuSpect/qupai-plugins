@@ -3,6 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
+import { browserHere, listenForBrowser } from '../shared/browser.js'
 import { account, currentMember, grantSource, origin, partnerSSO } from '../shared/account.js'
 import { accountSummary, authorize } from '../adapters/dsh/account.js'
 import { apply } from '../adapters/dsh/index.js'
@@ -26,7 +27,7 @@ function fixture(t, ...replies) {
   })
   const controller = new AbortController()
   const session = {
-    signal: controller.signal, method: 'device',
+    signal: controller.signal, method: 'code',
     notify: value => notices.push(value), commit: value => saved.push(value),
   }
   return { controller, session, notices, saved, requests, delays,
@@ -88,6 +89,94 @@ test('an aborted poll cannot commit a late approval', async t => {
   assert.deepEqual(auth.saved, [])
 })
 
+// The real fetch, which the fixture replaces: a browser on this computer.
+const browse = globalThis.fetch
+const back = (port, query, options) => browse('http://127.0.0.1:' + port + '/callback' + query, options)
+const onThisComputer = t => {
+  for (const name of ['SSH_CONNECTION', 'SSH_TTY']) {
+    const old = process.env[name]
+    delete process.env[name]
+    t.after(() => { if (old !== undefined) process.env[name] = old })
+  }
+}
+
+test('Authorize brings the browser back to this computer: no code is typed and nothing waits for the next poll', async t => {
+  onThisComputer(t)
+  const auth = fixture(t, start, { status: 'pending' }, { status: 'approved', secret: key })
+  auth.session.method = 'device'
+  const pages = []
+  const noticed = new Promise(resolve => { auth.session.notify = value => { auth.notices.push(value); resolve() } })
+  const done = authorize(auth.session, (ms, _, { signal }) => new Promise((_, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason))
+  }))
+  await noticed
+  const { computer, callback_port } = JSON.parse(auth.requests[0].body)
+  assert.equal(computer, 'QuPilot for DSH')
+  assert.equal(auth.notices[0].open, origin + '/device?request=' + start.code)
+  assert.equal(auth.notices[0].code, start.code) // for a browser elsewhere
+  // A confirmation QuPai did not make connects nobody, and the sign-in goes on waiting.
+  for (const confirm of ['guess', 'one-time']) {
+    const response = await back(callback_port, '?confirm=' + confirm)
+    assert.equal(response.headers.get('cache-control'), 'no-store')
+    assert.equal(response.headers.get('referrer-policy'), 'no-referrer')
+    pages.push(await response.text())
+  }
+  await done
+  assert.match(pages[0], /Not connected/)
+  assert.match(pages[1], /QuPilot is connected to QuPai/)
+  assert.ok(!pages.join().includes(key))
+  assert.deepEqual(auth.requests.slice(1).map(r => JSON.parse(r.body)),
+    ['guess', 'one-time'].map(confirm => ({ request_id: start.request_id, confirm })))
+  assert.equal(auth.saved[0].payload.via, 'device')
+  await assert.rejects(back(callback_port, '?confirm=late')) // it listens no longer
+})
+
+test('a grant that could not be kept is not called connected on the page', async t => {
+  onThisComputer(t)
+  const auth = fixture(t, start, { status: 'approved', secret: key })
+  Object.assign(auth.session, { method: 'device', commit() { throw new Error('disk full') } })
+  const noticed = new Promise(resolve => { auth.session.notify = resolve })
+  const done = assert.rejects(authorize(auth.session), /disk full/)
+  await noticed
+  const response = await back(JSON.parse(auth.requests[0].body).callback_port, '?confirm=one-time')
+  assert.match(await response.text(), /Not connected/)
+  await done
+})
+
+test('the way back takes a confirmation at its own address only, and keeps one that comes between two waits', async t => {
+  const listening = await listenForBrowser()
+  t.after(() => listening.close())
+  for (const query of ['', '?confirm=', '?confirm=' + 'x'.repeat(129)]) assert.equal((await back(listening.port, query)).status, 404)
+  assert.equal((await back(listening.port, '?confirm=a', { method: 'POST' })).status, 404)
+  assert.equal((await browse('http://localhost:' + listening.port + '/callback?confirm=a').catch(() => ({ status: 404 }))).status, 404)
+  void listening.next()
+  listening.rest()
+  const response = back(listening.port, '?confirm=between')
+  await new Promise(resolve => setTimeout(resolve, 50))
+  const visit = await listening.next()
+  assert.equal(visit.confirm, 'between')
+  visit.answer(true)
+  assert.equal((await response).status, 200)
+})
+
+test('over SSH, or asked for a code, QuPai is told of no way back', async t => {
+  onThisComputer(t)
+  for (const [method, ssh] of [['device', '10.0.0.1 22'], ['code', undefined]]) {
+    if (ssh) process.env.SSH_CONNECTION = ssh
+    const auth = fixture(t, start, { status: 'approved', secret: key })
+    auth.session.method = method
+    await auth.run()
+    delete process.env.SSH_CONNECTION
+    assert.deepEqual(JSON.parse(auth.requests[0].body), { computer: 'QuPilot for DSH' })
+    assert.equal(auth.notices[0].open, undefined)
+    t.mock.restoreAll()
+  }
+  assert.equal(browserHere({ SSH_TTY: '/dev/pts/1', DISPLAY: ':0' }, 'linux'), false)
+  assert.equal(browserHere({}, 'linux'), false)
+  assert.equal(browserHere({ DISPLAY: ':0' }, 'linux'), true)
+  assert.equal(browserHere({}, 'darwin'), true)
+})
+
 test('CLI opt-in stores a fingerprint only and detects switched or mismatched accounts', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'quspect-cli-'))
   const old = process.env.QUPAI_CREDENTIALS
@@ -117,7 +206,8 @@ test('CLI opt-in stores a fingerprint only and detects switched or mismatched ac
   assert.equal(auth.requests.length, 0)
 })
 
-test('login returns the code immediately, stays human-only and logout cancels the attempt', async t => {
+test('login returns at once, stays human-only and logout cancels the attempt', async t => {
+  onThisComputer(t)
   const auth = fixture(t, start)
   let definition, flow, controller, deleted, route
   const ctx = {
@@ -160,7 +250,7 @@ test('login returns the code immediately, stays human-only and logout cancels th
   }
   const view = await panel('status')
   assert.equal(view.headers.get('cache-control'), 'no-store')
-  assert.deepEqual(await view.json(), { state: 'pending', code: start.code })
+  assert.deepEqual(await view.json(), { state: 'pending', code: start.code, url: origin + '/device?request=' + start.code })
   assert.equal(auth.requests.length, 1)
   await run('logout')
   assert.equal(deleted, account)

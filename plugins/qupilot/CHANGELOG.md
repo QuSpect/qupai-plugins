@@ -2,6 +2,13 @@
 
 All notable changes to QuPilot (`@quspect/qupilot`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org).
 
+## 0.1.11 (2026-12-16)
+
+### Changed
+
+- Signing in needs no typed code. In DeepSeek Harness, Codex and Claude Code the QuPai page opens in your browser; press **Authorize** there and QuPilot is connected. The page sends the browser back to this computer, so a link someone else sends signs nobody in.
+- The code stays for a client that runs on another computer: over SSH, in a container, or where DeepSeek Harness is opened at another machine's address. **Use a code instead** in the DeepSeek Harness panel shows it.
+
 ## 0.1.10 (2026-12-16)
 
 ### Added

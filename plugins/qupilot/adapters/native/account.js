@@ -1,4 +1,5 @@
 import { authorize, grantSource } from '../../shared/account.js'
+import { browserHere, openBrowser } from '../../shared/browser.js'
 import { grants } from './storage.js'
 import { clientLabel, loginHelp, remote, safeReason } from './session.js'
 
@@ -7,7 +8,7 @@ import { clientLabel, loginHelp, remote, safeReason } from './session.js'
 export async function manageAccount(action, target, {
   cli = false, terminal = process.stdin.isTTY && process.stderr.isTTY,
   credentials = grants(target), signal = new AbortController().signal,
-  notify = message => console.error(message),
+  notify = message => console.error(message), here = browserHere(), open = openBrowser,
 } = {}) {
   const label = clientLabel(target)
   if (action === 'logout') {
@@ -19,8 +20,13 @@ export async function manageAccount(action, target, {
     if (!cli && !terminal) throw new Error('Run QuPilot login in an interactive terminal to approve the sign-in privately.')
     try {
       await authorize({
-        signal, method: cli ? 'cli' : 'device',
-        notify: ({ url, code }) => notify('Open ' + url + ' and approve QuPilot for ' + label + '. Device code: ' + code),
+        signal, method: cli ? 'cli' : here ? 'device' : 'code',
+        async notify({ url, code, open: page }) {
+          if (page && await open(page)) {
+            notify('Your browser is opening: press Authorize there to connect QuPilot for ' + label + '.\n\n'
+              + 'No browser here? On any computer, open ' + url + ' and enter the code ' + code + '\n')
+          } else notify('Open ' + url + ' and authorize QuPilot for ' + label + '. Enter the code ' + code)
+        },
         commit(record) {
           signal.throwIfAborted()
           credentials.commit(record)

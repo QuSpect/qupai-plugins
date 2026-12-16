@@ -8,7 +8,7 @@ export const inject = ['authorization', 'credentials', 'commands', 'tools', 'wor
 const fault = error => ({ state: 'error', message: error instanceof SignInError
   ? error.message + (error.requiresLogin ? ' Run /qupilot login.' : '') : 'QuPai connection failed. Check your network and /qupilot status.' })
 const help = 'QuPilot · /qupilot login · /qupilot login cli · /qupilot status · /qupilot logout'
-const actions = new Set(['login', 'login sso', 'login cli', 'status', 'cancel', 'logout'])
+const actions = new Set(['login', 'login code', 'login sso', 'login cli', 'status', 'cancel', 'logout'])
 
 // DSH saves command results in the session even with recordInput disabled.
 // Keep the device code and member identity exclusively on the authenticated
@@ -16,7 +16,7 @@ const actions = new Set(['login', 'login sso', 'login cli', 'status', 'cancel', 
 function receipt(view) {
   const success = text => ({ kind: 'success', text })
   if (view.state === 'error') return { kind: 'error', text: view.message }
-  if (view.state === 'pending') return success('Waiting for QuPai browser approval. Open QuPilot to see the code.\n请打开 QuPilot 查看授权码。')
+  if (view.state === 'pending') return success('Waiting for QuPai browser approval. Open QuPilot to go on.\n请打开 QuPilot 继续。')
   if (view.state === 'connected') {
     return success('QuPilot · QuPai · QuSpect MCP\n' + view.tools + ' tools'
       + (view.via === 'env' ? '\nConnected by QUPAI_API_KEY. Unset it and restart DSH to disconnect.' : ''))
@@ -64,11 +64,11 @@ export function apply(ctx) {
     current.done = Promise.resolve().then(() => ctx.authorization.begin({
       key: account, method, signal: current.controller.signal,
       interaction: {
-        notify({ code, url }) {
+        notify({ code, url, open }) {
           if (attempt !== current || current.controller.signal.aborted) return
           current.code = code
-          // A single-use ticket for this user. Only the account panel receives it.
-          if (method === 'sso') current.url = url
+          // A single-use ticket for this user, or the page of this sign-in. Only the account panel receives it.
+          current.url = method === 'sso' ? url : open
           ready.resolve()
         },
         async prompt() { throw new SignInError('Unexpected sign-in prompt.') },

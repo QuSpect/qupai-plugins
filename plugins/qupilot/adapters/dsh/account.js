@@ -6,6 +6,7 @@ export const flow = {
   key: account, label: 'QuPilot · QuPai',
   methods: [
     { id: 'device', label: 'Sign in with QuPai in your browser' },
+    { id: 'code', label: 'Sign in with a code in any browser' },
     { id: 'sso', label: 'Sign in through the platform that provides QuPilot' },
     { id: 'cli', label: 'Use an existing QuPai CLI browser sign-in' },
   ],

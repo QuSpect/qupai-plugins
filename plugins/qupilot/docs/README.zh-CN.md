@@ -62,13 +62,15 @@ QuPilot 把基于 [QuSpect](https://pypi.org/project/quspect/) 的量子线路�
 
 ### 通过浏览器登录
 
-在客户端发起登录，打开 [QuPai 授权页](https://qupai.quspect.com/device)，登录后输入 DSH 账号面板或终端中显示的短码。确认应用名为 **QuPilot for DSH**、**QuPilot for Codex** 或 **QuPilot for Claude Code** 再批准。
+在客户端发起登录，浏览器会打开 QuPai 页面。确认应用名为 **QuPilot for DSH**、**QuPilot for Codex** 或 **QuPilot for Claude Code**，然后点 **授权**。不用输入代码，连接成功后页面会提示。
 
 | 操作 | DSH 会话 | Codex 终端 | Claude Code 终端 |
 | --- | --- | --- | --- |
 | 登录 | `/qupilot login` | `npx @quspect/qupilot@latest login codex` | `npx @quspect/qupilot@latest login claude` |
 | 检查连接 | `/qupilot status` | `npx @quspect/qupilot@latest status codex` | `npx @quspect/qupilot@latest status claude` |
 | 在本地断开 | `/qupilot logout` | `npx @quspect/qupilot@latest logout codex` | `npx @quspect/qupilot@latest logout claude` |
+
+授权后，浏览器会回到它所在的电脑。如果客户端运行在另一台电脑上（通过 SSH、在容器中，或用其他机器的地址打开 DSH），请改为在 [QuPai 授权页](https://qupai.quspect.com/device) 输入 DSH 面板或终端显示的短码。在 DSH 中点 **改用授权码** 即可切换。
 
 请勿在对话中发送密码、密钥或授权码。
 
@@ -86,7 +88,7 @@ QuPilot 把基于 [QuSpect](https://pypi.org/project/quspect/) 的量子线路�
 
 ### 通过提供 DSH 的平台登录
 
-如果平台内嵌了 DSH 和 QuPilot，并且是 QuPai 的登录合作方，账号面板会显示 **使用〈平台名〉账号登录**。点击后，在打开的 QuPai 页面点 **允许** 即可，不用输入授权码。关闭该页面或点 **取消**，QuPilot 保持未登录。
+如果平台内嵌了 DSH 和 QuPilot，并且是 QuPai 的登录合作方，账号面板会显示 **使用〈平台名〉账号登录**。点击后，在打开的 QuPai 页面点 **授权** 即可，不用输入授权码。关闭该页面或点 **取消**，QuPilot 保持未登录。
 
 平台需要在每个用户的 DSH 实例里设置以下环境变量：
 
@@ -157,10 +159,10 @@ npm test
 npm pack
 ```
 
-`npm pack` 生成 DSH 用的 `client.js`、Codex 和 Claude Code 用的 `dist/`，并写出 `quspect-qupilot-0.1.10.tgz`。发版前可以这样试用该安装包：
+`npm pack` 生成 DSH 用的 `client.js`、Codex 和 Claude Code 用的 `dist/`，并写出 `quspect-qupilot-0.1.11.tgz`。发版前可以这样试用该安装包：
 
 ```sh
-archive="$PWD/quspect-qupilot-0.1.10.tgz"
+archive="$PWD/quspect-qupilot-0.1.11.tgz"
 
 # DSH Web，使用干净的配置
 dsh plugin --profile web add "$archive"
