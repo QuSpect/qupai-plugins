@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { account, currentMember, grantSource, origin } from '../shared/account.js'
+import { account, currentMember, grantSource, origin, partnerSSO } from '../shared/account.js'
 import { accountSummary, authorize } from '../adapters/dsh/account.js'
 import { apply } from '../adapters/dsh/index.js'
 
@@ -12,6 +12,7 @@ const key = 'qpk_' + 'a'.repeat(16) + '_' + 's'.repeat(43)
 // A key in the developer's own environment must not sign these tests in.
 delete process.env.QUPAI_API_KEY
 delete process.env.QUPAI_SERVER
+for (const name of ['QUPILOT_SSO_URL', 'QUPILOT_SSO_TOKEN', 'QUPILOT_SSO_NAME']) delete process.env[name]
 const start = {
   request_id: 'private-polling-handle', verification_url: origin + '/device',
   code: 'BCDF-GHJK', interval: 2, expires_in: 600,
@@ -231,4 +232,94 @@ test('the account panel names a key that came from the environment', async t => 
   t.mock.method(globalThis, 'fetch', async () => { throw Error('offline') })
   process.env.QUPAI_API_KEY = key
   assert.deepEqual(await accountSummary({ readRecord: () => undefined }), { via: 'env' })
+})
+
+const sso = { QUPILOT_SSO_URL: 'https://platform.example/qupai/ticket', QUPILOT_SSO_TOKEN: 'user-token', QUPILOT_SSO_NAME: 'Example' }
+const ticket = 'aGVhZA.Y2xhaW1z.c2ln'
+function withSSO(t, env = sso) {
+  Object.assign(process.env, env)
+  t.after(() => { for (const name of Object.keys(sso)) delete process.env[name] })
+}
+
+test('SSO gives the platform the code with the user token, and shows a QuPai link instead of the code', async t => {
+  withSSO(t)
+  const expires_at = new Date(Date.now() + 3600000).toISOString()
+  const auth = fixture(t, start, { ticket }, { status: 'approved', secret: key, api_key: { expires_at } })
+  auth.session.method = 'sso'
+  await auth.run()
+  const [begin, platform, poll] = auth.requests
+  assert.equal(platform.url, sso.QUPILOT_SSO_URL)
+  assert.equal(platform.headers.Authorization, 'Bearer user-token')
+  assert.equal(platform.redirect, 'error')
+  assert.deepEqual(JSON.parse(platform.body), { code: start.code })
+  // The platform token goes to the platform only, and the polling handle to QuPai only.
+  for (const request of [begin, poll]) assert.equal(request.headers.Authorization, undefined)
+  assert.ok(!platform.body.includes(start.request_id))
+  assert.deepEqual(auth.notices.map(({ code, url }) => ({ code, url })),
+    [{ code: undefined, url: origin + '/sso/enter?ticket=' + ticket }])
+  assert.equal(auth.saved[0].payload.via, 'sso')
+  const credentials = { readRecord: () => auth.saved[0] }
+  assert.deepEqual(await currentMember(credentials), { secret: key, expiresAt: expires_at })
+  assert.equal(await grantSource(credentials), 'sso')
+})
+
+test('SSO stops before the browser when the platform answers anything but a ticket', async t => {
+  withSSO(t)
+  for (const reply of [{}, { ticket: 'https://evil.example' }, { ticket: ticket + '&next=/x' }, { ticket: 'a'.repeat(9000) }]) {
+    const auth = fixture(t, start, reply)
+    auth.session.method = 'sso'
+    await assert.rejects(auth.run(), /^Error: SSO returned no ticket/)
+    assert.deepEqual([auth.notices, auth.saved], [[], []])
+    t.mock.restoreAll()
+  }
+  const auth = fixture(t, start)
+  auth.session.method = 'sso'
+  t.mock.method(globalThis, 'fetch', async url => url === sso.QUPILOT_SSO_URL
+    ? new Response('secret body', { status: 403 }) : Response.json(start, { status: 201 }))
+  await assert.rejects(auth.run(), error => /HTTP 403/.test(error.message) && !error.message.includes('secret body'))
+})
+
+test('SSO is offered only where the platform set it up, over https', () => {
+  assert.equal(partnerSSO({}), undefined)
+  assert.equal(partnerSSO(sso).name, 'Example')
+  assert.equal(partnerSSO({ ...sso, QUPILOT_SSO_NAME: 'a\u202eb' }).name, undefined)
+  assert.ok(partnerSSO({ ...sso, QUPILOT_SSO_URL: 'http://127.0.0.1:8080/ticket' }))
+  for (const change of [{ QUPILOT_SSO_URL: 'http://platform.example/ticket' }, { QUPILOT_SSO_URL: 'not an address' },
+    { QUPILOT_SSO_URL: 'https://user:pass@platform.example/' }, { QUPILOT_SSO_TOKEN: '' }, { QUPILOT_SSO_URL: '' }]) {
+    assert.throws(() => partnerSSO({ ...sso, ...change }), /not set up correctly/)
+  }
+})
+
+test('the panel offers SSO and opens its link; the conversation never shows the ticket', async t => {
+  withSSO(t)
+  const auth = fixture(t, start, { ticket })
+  let definition, flow, controller, route
+  apply({
+    on() {}, effect(setup) { setup() }, tools: { register() {} },
+    connection: { fetch: { register(value) { route = value } } },
+    commands: { register(command) { definition = command } },
+    credentials: { readRecord: () => undefined, async deleteRecord() {} },
+    authorization: {
+      registerFlow(value) { flow = value },
+      describe: () => ({ inFlight: !!controller && !controller.signal.aborted }),
+      cancel: () => controller.abort(),
+      async begin(req) {
+        controller = new AbortController()
+        await flow.run({ ...req.interaction, method: req.method, signal: controller.signal, commit() { assert.fail('cancelled') } })
+      },
+    },
+  })
+  const panel = async action => (await route.fetch(new Request(origin + route.path, {
+    method: 'POST', headers: { 'X-QuPilot-Action': action },
+  }))).json()
+  assert.deepEqual(await panel('status'), { state: 'signed-out', sso: { name: 'Example' } })
+  const pending = { state: 'pending', url: origin + '/sso/enter?ticket=' + ticket, sso: { name: 'Example' } }
+  assert.deepEqual(await panel('login sso'), pending)
+  assert.deepEqual(await panel('status'), pending)
+  for (const command of ['login sso', 'status']) {
+    const { text } = await definition.handler({ rawInput: command })
+    assert.ok(!text.includes(ticket) && !text.includes(start.code) && !text.includes('user-token'))
+  }
+  assert.equal(auth.requests.length, 2)
+  await definition.handler({ rawInput: 'logout' })
 })

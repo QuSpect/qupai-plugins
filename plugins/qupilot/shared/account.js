@@ -72,7 +72,46 @@ function fromEnvironment(env = process.env) {
   return { secret, expiresAt: null }
 }
 
-// 'device' or 'cli' for a sign-in made in this client, 'env' for QUPAI_API_KEY.
+// A platform that embeds QuPilot, one instance per user, may sign its user in to
+// QuPai itself (QuPai's partner sign-in). It gives the instance an endpoint and a
+// token of that user's own; the endpoint signs a ticket for the sign-in's code.
+const ticketShape = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/
+export function partnerSSO(env = process.env) {
+  const address = env.QUPILOT_SSO_URL?.trim(), token = env.QUPILOT_SSO_TOKEN?.trim()
+  if (!address && !token) return
+  let url
+  try { url = new URL(address) } catch { /* reported below */ }
+  const local = url && ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)
+  if (!url || !token || url.username || url.password || !(url.protocol === 'https:' || (url.protocol === 'http:' && local))) {
+    throw new SignInError('SSO is not set up correctly: QUPILOT_SSO_URL must be an https address, with QUPILOT_SSO_TOKEN.')
+  }
+  const name = env.QUPILOT_SSO_NAME?.trim()
+  return { url: url.href, token, name: name && name.length <= 40 && !/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/.test(name) ? name : undefined }
+}
+
+// The code goes from this instance to the platform with the user's own token, never
+// through a link: the ticket vouches that this user started this sign-in.
+async function ticketFor(sso, code, signal) {
+  let response
+  try {
+    response = await fetch(sso.url, {
+      method: 'POST', redirect: 'error', cache: 'no-store',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: 'Bearer ' + sso.token },
+      body: JSON.stringify({ code }), signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+    })
+  } catch {
+    signal.throwIfAborted()
+    throw new SignInError('SSO is unavailable. Try again later.')
+  }
+  if (!response.ok) throw new SignInError('SSO returned HTTP ' + response.status + '. Try again later.')
+  const ticket = (await response.json().catch(() => undefined))?.ticket
+  if (typeof ticket !== 'string' || ticket.length > 8192 || !ticketShape.test(ticket)) {
+    throw new SignInError('SSO returned no ticket. Contact the platform that provides QuPilot.')
+  }
+  return ticket
+}
+
+// 'device', 'sso' or 'cli' for a sign-in made in this client, 'env' for QUPAI_API_KEY.
 export async function grantSource(credentials) {
   const record = await credentials.readRecord(account)
   if (record) return record.payload?.via
@@ -88,7 +127,7 @@ export async function memberFromRecord(record) {
   if (!record) return
   const grant = record.payload
   if (record.kind === 'grant' && grant?.origin === origin) {
-    if (grant.via === 'device') return member(grant.secret, grant.expiresAt)
+    if (grant.via === 'device' || grant.via === 'sso') return member(grant.secret, grant.expiresAt)
     if (grant.via === 'cli') {
       const result = await fromCLI()
       if (fingerprint(result.secret) === grant.fingerprint) return result
@@ -115,6 +154,8 @@ export async function authorize(session, sleep = delay, computer = 'QuPilot') {
     const { secret } = await fromCLI()
     return session.commit({ kind: 'grant', payload: { origin, via: 'cli', fingerprint: fingerprint(secret) } })
   }
+  const sso = session.method === 'sso' ? partnerSSO() : undefined
+  if (session.method === 'sso' && !sso) throw new SignInError('SSO is not set up here.')
   const request = await post('', { computer }, signal)
   const { request_id, code, verification_url, interval, expires_in } = request
   if (typeof request_id !== 'string' || !request_id || typeof code !== 'string' || !deviceCode.test(code)
@@ -123,7 +164,12 @@ export async function authorize(session, sleep = delay, computer = 'QuPilot') {
     throw new SignInError('Unexpected QuPai sign-in response. Check your connection and retry.')
   }
   const deadline = Date.now() + Math.min(expires_in, 600) * 1000
-  session.notify({ message: 'Sign in to QuPai in your browser and approve ' + computer + '.', code, url: verification_url })
+  if (sso) {
+    const ticket = await ticketFor(sso, code, signal)
+    session.notify({ message: 'Allow ' + computer + ' in QuPai.', url: origin + '/sso/enter?ticket=' + ticket })
+  } else {
+    session.notify({ message: 'Sign in to QuPai in your browser and approve ' + computer + '.', code, url: verification_url })
+  }
   let seconds = interval
   while (Date.now() + seconds * 1000 < deadline) {
     await sleep(seconds * 1000, undefined, { signal })
@@ -138,7 +184,7 @@ export async function authorize(session, sleep = delay, computer = 'QuPilot') {
     }
     if (result.status === 'approved' && !result.staff_session) {
       const grant = member(result.secret, result.api_key?.expires_at)
-      return session.commit({ kind: 'grant', payload: { origin, via: 'device', ...grant } })
+      return session.commit({ kind: 'grant', payload: { origin, via: sso ? 'sso' : 'device', ...grant } })
     }
     if (result.status === 'expired') break
     if (result.status === 'denied') throw new SignInError('QuPai sign-in denied.', true)

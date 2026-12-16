@@ -2,6 +2,12 @@
 
 All notable changes to QuPilot (`@quspect/qupilot`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org).
 
+## 0.1.10 (2026-12-16)
+
+### Added
+
+- A platform that runs DeepSeek Harness for its users, one instance for each, can sign them in to QuPai itself. With `QUPILOT_SSO_URL` and `QUPILOT_SSO_TOKEN` set, the account panel offers **Sign in with** the platform's name; the user presses **Allow** on one QuPai page and types no code. Closing that page brings the sign-in options back. The guide says what the platform provides.
+
 ## 0.1.9 (2026-12-15)
 
 ### Changed

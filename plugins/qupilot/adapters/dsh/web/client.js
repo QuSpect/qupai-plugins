@@ -6,9 +6,13 @@ window.__ModuleLoader__.load({
     /* quspect:figures */
     /* qupilot:account */
     const device = 'https://qupai.quspect.com/device'
+    const enter = 'https://qupai.quspect.com/sso/enter?ticket='
     const copy = {
       zh: {
-        open: 'QuPilot · QuPai 账号', close: '关闭', signIn: '登录 QuPai', useCLI: '复用 CLI 登录',
+        open: 'QuPilot · QuPai 账号', close: '关闭', signIn: '登录 QuPai', sso: name => name ? '使用 ' + name + ' 账号登录' : '使用 SSO 登录',
+        ssoTitle: '在 QuPai 确认', ssoHint: '在打开的 QuPai 页面点“允许”，完成后会自动连接。', ssoOpen: '打开确认页 ↗', ssoMethod: 'SSO',
+        ssoClosed: '确认窗口已关闭，还没有连接。如需连接，请重新登录。',
+        ssoFail: 'SSO 登录暂时不可用，请稍后重试，或联系平台管理员。', useCLI: '复用 CLI 登录',
         title: '连接 QuPai 账号', sub: '不登录也可以在本机运行 QuSpect。登录后可使用 QuPai 线上的绘图、采样和分析工具。',
         approved: '已连接', code: '在 QuPai 授权', instructions: '打开授权页，输入下方短码，核对应用名称为 QuPilot for DSH 后确认。',
         verify: '打开 QuPai 授权页 ↗', waiting: '正在等待浏览器授权…', retry: '重试', check: '刷新状态',
@@ -22,7 +26,10 @@ window.__ModuleLoader__.load({
         busy: '请求过于频繁，请稍后再试。', credit: '当前操作需要可用的 QuPai 额度。',
       },
       en: {
-        open: 'QuPilot · QuPai account', close: 'Close', signIn: 'Sign in to QuPai', useCLI: 'Use QuPai CLI',
+        open: 'QuPilot · QuPai account', close: 'Close', signIn: 'Sign in to QuPai', sso: name => name ? 'Sign in with ' + name : 'Sign in with SSO',
+        ssoTitle: 'Confirm in QuPai', ssoHint: 'Press Allow on the QuPai page that opened. QuPilot then connects by itself.', ssoOpen: 'Open the page ↗', ssoMethod: 'SSO',
+        ssoClosed: 'The confirmation window was closed and QuPilot is not connected. Sign in again to connect.',
+        ssoFail: 'SSO is unavailable. Try again later, or contact the platform administrator.', useCLI: 'Use QuPai CLI',
         title: 'Connect your QuPai account', sub: 'QuSpect runs on this machine without a sign-in. Sign in to use the hosted diagram, sampling and analysis tools on QuPai.',
         approved: 'Connected', code: 'Approve in QuPai', instructions: 'Enter this code on QuPai. Confirm that the app is QuPilot for DSH before approving.',
         verify: 'Open QuPai ↗', waiting: 'Waiting for browser approval…', retry: 'Retry', check: 'Refresh',
@@ -37,6 +44,7 @@ window.__ModuleLoader__.load({
       },
     }
     const errorLabel = (c, message = '') => {
+      if (/^SSO /.test(message)) return c.ssoFail
       if (/expired|revoked/i.test(message)) return c.expired
       if (/denied|403/i.test(message)) return c.denied
       if (/No QuPai CLI/i.test(message)) return c.noCLI
@@ -54,6 +62,7 @@ window.__ModuleLoader__.load({
           const c = zh ? copy.zh : copy.en
           const dialog = React.useRef()
           const request = React.useRef()
+          const confirmation = React.useRef()
           const [busy, setBusy] = React.useState(false)
           const [view, setView] = React.useState(null)
           const reset = React.useCallback(() => {
@@ -75,10 +84,25 @@ window.__ModuleLoader__.load({
               if (!response.ok) throw new Error()
               const data = await response.json()
               if (!op.signal.aborted) setView(data)
+              return op.signal.aborted ? undefined : data
             } catch {
               if (!op.signal.aborted) setView({ state: 'error' })
             } finally { if (!op.signal.aborted) setBusy(false) }
           }, [])
+          // The window opens with the click, before the ticket is there: a browser
+          // blocks one that opens later. Blocked anyway, the panel keeps a link.
+          const signInSSO = React.useCallback(async () => {
+            const page = window.open('', '_blank', 'popup,width=520,height=720')
+            if (page) page.opener = null
+            confirmation.current = undefined
+            // An earlier attempt may still wait for a window that was closed.
+            if (view?.state === 'pending') await run('cancel')
+            const data = await run('login sso')
+            if (!page) return
+            confirmation.current = page
+            if (data?.url?.startsWith(enter)) page.location.replace(data.url)
+            else page.close()
+          }, [run, view])
           const open = React.useCallback(() => {
             if (!dialog.current) return
             if (!dialog.current.open) dialog.current.showModal()
@@ -97,12 +121,17 @@ window.__ModuleLoader__.load({
           }, [view, busy, run])
           const mark = size => h('img', { src: orbit, alt: '', width: size, height: size })
           const button = (text, action, cls = '') => h('button', {
-            type: 'button', disabled: busy, className: cls, onClick: () => run(action),
+            type: 'button', disabled: busy, className: cls,
+            onClick: async () => { if (closed) await run('cancel'); return run(action) },
           }, text)
           const row = (label, value) => h('div', null, h('dt', null, label), h('dd', null, value))
           const linked = view?.state === 'connected'
           const error = view?.state === 'error'
           const grant = view?.member
+          // Closed without an answer: offer the sign-in again. The attempt itself goes on until
+          // it ends or a new one starts, since a browser can also report an open window as closed
+          // (Cross-Origin-Opener-Policy) and the approval may still come.
+          const closed = view?.state === 'pending' && !!view.url && !!confirmation.current?.closed
           let content
           if (!view) {
             content = h('p', { role: 'status' }, c.checking)
@@ -111,28 +140,31 @@ window.__ModuleLoader__.load({
               h('div', { className: 'qp-heading' }, h('strong', null, grant?.displayName || c.account),
                 h('span', { className: 'qp-linked', role: 'status' }, c.approved)),
               h('dl', null,
-                row(c.method, grant?.via === 'cli' ? 'QuPai CLI' : grant?.via === 'env' ? c.envKey : c.device),
+                row(c.method, grant?.via === 'cli' ? 'QuPai CLI' : grant?.via === 'sso' ? c.ssoMethod : grant?.via === 'env' ? c.envKey : c.device),
                 row('QuSpect MCP', view.tools + c.tools),
                 grant?.expiresAt && row(c.expiry, new Date(grant.expiresAt).toLocaleDateString(zh ? 'zh-CN' : 'en-US'))),
               grant?.via === 'env' && h('p', { role: 'note' }, c.envNote),
               h('div', { className: 'qp-actions' }, button(c.check, 'status'),
                 grant?.via !== 'env' && button(c.disconnect, 'logout', 'qp-clear')))
-          } else if (view.state === 'pending') {
+          } else if (view.state === 'pending' && !closed) {
             content = h(React.Fragment, null,
-              h('strong', null, c.code),
+              h('strong', null, view.url ? c.ssoTitle : c.code),
+              view.url && h('p', null, c.ssoHint),
               view.code && h('p', null, c.instructions),
               view.code && h('div', { className: 'qp-code' }, view.code),
               h('p', { role: 'status' }, c.waiting),
               h('div', { className: 'qp-actions' },
+                view.url?.startsWith(enter) && h('a', { className: 'qp-primary', href: view.url, target: '_blank', rel: 'noopener noreferrer' }, c.ssoOpen),
                 view.code && h('a', { className: 'qp-primary', href: device, target: '_blank', rel: 'noopener noreferrer' }, c.verify),
                 button(c.cancel, 'cancel')))
           } else {
             content = h(React.Fragment, null,
               h('strong', null, error ? c.fail : c.title),
               h('p', { role: error ? 'alert' : 'status' },
-                error ? errorLabel(c, view.message) : view.state === 'disconnected' ? c.logout : c.sub),
+                error ? errorLabel(c, view.message) : closed ? c.ssoClosed : view.state === 'disconnected' ? c.logout : c.sub),
               h('div', { className: 'qp-actions' },
-                button(c.signIn, 'login', 'qp-primary'), button(c.useCLI, 'login cli'),
+                view.sso && h('button', { type: 'button', disabled: busy, className: 'qp-primary', onClick: signInSSO }, c.sso(view.sso.name)),
+                button(c.signIn, 'login', view.sso ? '' : 'qp-primary'), !view.sso && button(c.useCLI, 'login cli'),
                 error && button(c.retry, 'status'), error && button(c.disconnect, 'logout', 'qp-clear')))
           }
           return h(React.Fragment, null,
