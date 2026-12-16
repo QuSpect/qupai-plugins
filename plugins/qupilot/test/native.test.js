@@ -104,6 +104,27 @@ test('device authorization cannot disclose a code over non-interactive stdout', 
   assert.equal(fx.requests.length, 0)
 })
 
+test('a terminal login opens the browser and says what to press; without one it gives the code', async t => {
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ request_id: 'handle', verification_url: origin + '/device',
+    code: 'BCDF-GHJK', interval: 1, expires_in: 600 }, { status: 201 }))
+  const old = process.env.SSH_CONNECTION
+  delete process.env.SSH_CONNECTION
+  t.after(() => { if (old !== undefined) process.env.SSH_CONNECTION = old })
+  for (const [here, opens, says] of [[true, true, /^Your browser is opening: press Authorize there to connect QuPilot for Codex\.[^]*enter the code BCDF-GHJK/],
+    [true, false, /^Open https:\/\/qupai\.quspect\.com\/device and authorize QuPilot for Codex\. Enter the code BCDF-GHJK/],
+    [false, true, /^Open https:/]]) {
+    const controller = new AbortController(), opened = []
+    let said
+    await assert.rejects(manageAccount('login', 'codex', {
+      credentials: grants('codex', temp(t)), terminal: true, here, signal: controller.signal,
+      open: async address => { opened.push(address); return opens },
+      notify(text) { said = text; controller.abort() },
+    }), /cancelled/)
+    assert.match(said, says)
+    assert.deepEqual(opened, here ? [origin + '/device?request=BCDF-GHJK'] : [])
+  }
+})
+
 test('only explicit CLI reuse stores a fingerprint and rejects a changed account', async t => {
   const home = temp(t), credentials = grants('claude', home)
   const path = join(home, 'synthetic.json')

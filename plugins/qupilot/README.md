@@ -62,7 +62,7 @@ Signing in adds the hosted tools. There are four ways to connect, and each clien
 
 ### Sign in through the browser
 
-Start the sign-in from the client, open the [QuPai device page](https://qupai.quspect.com/device), sign in and enter the short code shown by the DSH account panel or your terminal. Confirm the application name **QuPilot for DSH**, **QuPilot for Codex** or **QuPilot for Claude Code** before approving.
+Start the sign-in from the client. The QuPai page opens in your browser: check that it names **QuPilot for DSH**, **QuPilot for Codex** or **QuPilot for Claude Code**, and press **Authorize**. There is no code to type, and the page says when QuPilot is connected.
 
 | Action | DSH conversation | Codex terminal | Claude Code terminal |
 | --- | --- | --- | --- |
@@ -70,7 +70,9 @@ Start the sign-in from the client, open the [QuPai device page](https://qupai.qu
 | Check the connection | `/qupilot status` | `npx @quspect/qupilot@latest status codex` | `npx @quspect/qupilot@latest status claude` |
 | Disconnect locally | `/qupilot logout` | `npx @quspect/qupilot@latest logout codex` | `npx @quspect/qupilot@latest logout claude` |
 
-Never share a password, key or device code in chat.
+Authorize sends the browser back to the computer it runs on. Where the client runs on another computer (over SSH, in a container, or DSH opened at another machine's address), enter a short code on the [QuPai device page](https://qupai.quspect.com/device) instead. The DSH panel or the terminal shows it. In DSH, **Use a code instead** switches to it.
+
+Never share a password, key or code in chat.
 
 ### Reuse a QuPai CLI sign-in
 
@@ -86,7 +88,7 @@ Where nobody can approve in a browser, set `QUPAI_API_KEY` in the environment th
 
 ### Sign in through the platform that runs DSH for you
 
-Where a platform embeds DSH with QuPilot and is a QuPai sign-in partner, the account panel shows **Sign in with** the platform's name. Press it, then press **Allow** on the QuPai page that opens. There is no code to type. Closing that page or pressing **Cancel** leaves QuPilot signed out.
+Where a platform embeds DSH with QuPilot and is a QuPai sign-in partner, the account panel shows **Sign in with** the platform's name. Press it, then press **Authorize** on the QuPai page that opens. There is no code to type. Closing that page or pressing **Cancel** leaves QuPilot signed out.
 
 The platform sets this up in the environment of each user's DSH instance:
 
@@ -157,10 +159,10 @@ npm test
 npm pack
 ```
 
-`npm pack` builds `client.js` for DSH and `dist/` for Codex and Claude Code, and writes `quspect-qupilot-0.1.10.tgz`. To try that archive before a release:
+`npm pack` builds `client.js` for DSH and `dist/` for Codex and Claude Code, and writes `quspect-qupilot-0.1.11.tgz`. To try that archive before a release:
 
 ```sh
-archive="$PWD/quspect-qupilot-0.1.10.tgz"
+archive="$PWD/quspect-qupilot-0.1.11.tgz"
 
 # DSH Web, in a clean profile
 dsh plugin --profile web add "$archive"

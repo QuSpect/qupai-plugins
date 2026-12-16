@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
+import { browserMayReturn, listenForBrowser } from './browser.js'
 
 export const origin = 'https://qupai.quspect.com'
 // Keep the existing QuPai grant when a QuSpect DSH profile moves to QuPilot.
@@ -148,6 +149,12 @@ async function post(path, body, signal) {
 
 // QuPai web handles the identity provider. startCLISignIn and pollCLISignIn
 // exchange the member's explicit browser approval for a single personal key.
+//
+// 'device' asks for no typed code where the browser can come back to this computer:
+// the notice carries `open`, the page with its request, and Authorize there sends the
+// browser here with a one-time confirmation. Until QuPai sees it, the sign-in stays
+// pending, so a link someone else sends signs nobody in. The code in the notice works
+// for the same sign-in from any other browser. 'code' takes the typed code only.
 export async function authorize(session, sleep = delay, computer = 'QuPilot') {
   const { signal } = session
   if (session.method === 'cli') {
@@ -156,7 +163,15 @@ export async function authorize(session, sleep = delay, computer = 'QuPilot') {
   }
   const sso = session.method === 'sso' ? partnerSSO() : undefined
   if (session.method === 'sso' && !sso) throw new SignInError('SSO is not set up here.')
-  const request = await post('', { computer }, signal)
+  // No port to listen on leaves the typed code.
+  const back = session.method === 'device' && browserMayReturn() ? await listenForBrowser().catch(() => undefined) : undefined
+  try { return await approve(session, sleep, computer, sso, back) }
+  finally { back?.close() }
+}
+
+async function approve(session, sleep, computer, sso, back) {
+  const { signal } = session
+  const request = await post('', { computer, ...(back && { callback_port: back.port }) }, signal)
   const { request_id, code, verification_url, interval, expires_in } = request
   if (typeof request_id !== 'string' || !request_id || typeof code !== 'string' || !deviceCode.test(code)
     || verification_url !== origin + '/device' || !Number.isSafeInteger(interval) || interval < 1
@@ -166,29 +181,45 @@ export async function authorize(session, sleep = delay, computer = 'QuPilot') {
   const deadline = Date.now() + Math.min(expires_in, 600) * 1000
   if (sso) {
     const ticket = await ticketFor(sso, code, signal)
-    session.notify({ message: 'Allow ' + computer + ' in QuPai.', url: origin + '/sso/enter?ticket=' + ticket })
+    session.notify({ message: 'Authorize ' + computer + ' in QuPai.', url: origin + '/sso/enter?ticket=' + ticket })
   } else {
-    session.notify({ message: 'Sign in to QuPai in your browser and approve ' + computer + '.', code, url: verification_url })
+    session.notify({ message: 'Sign in to QuPai in your browser and authorize ' + computer + '.', code, url: verification_url,
+      ...(back && { open: verification_url + '?request=' + code }) })
   }
   let seconds = interval
   while (Date.now() + seconds * 1000 < deadline) {
-    await sleep(seconds * 1000, undefined, { signal })
-    signal.throwIfAborted()
-    if (Date.now() >= deadline) break
-    const result = await post('/token', { request_id }, signal)
-    signal.throwIfAborted()
-    if (result.status === 'pending') continue
-    if (result.status === 'slow_down') {
-      seconds = Math.max(seconds + 5, Number.isSafeInteger(result.interval) ? result.interval : 0)
-      continue
-    }
-    if (result.status === 'approved' && !result.staff_session) {
-      const grant = member(result.secret, result.api_key?.expires_at)
-      return session.commit({ kind: 'grant', payload: { origin, via: sso ? 'sso' : 'device', ...grant } })
-    }
-    if (result.status === 'expired') break
-    if (result.status === 'denied') throw new SignInError('QuPai sign-in denied.', true)
-    throw new SignInError('Unexpected QuPai authorization.', true)
+    const visit = await waitOrVisit(seconds * 1000, sleep, signal, back)
+    let connected = false
+    try {
+      signal.throwIfAborted()
+      if (Date.now() >= deadline) break
+      const result = await post('/token', { request_id, ...(visit && { confirm: visit.confirm }) }, signal)
+      signal.throwIfAborted()
+      if (result.status === 'pending') continue
+      if (result.status === 'slow_down') {
+        seconds = Math.max(seconds + 5, Number.isSafeInteger(result.interval) ? result.interval : 0)
+        continue
+      }
+      if (result.status === 'approved' && !result.staff_session) {
+        const grant = member(result.secret, result.api_key?.expires_at)
+        const saved = await session.commit({ kind: 'grant', payload: { origin, via: sso ? 'sso' : 'device', ...grant } })
+        connected = true
+        return saved
+      }
+      if (result.status === 'expired') break
+      if (result.status === 'denied') throw new SignInError('QuPai sign-in denied.', true)
+      throw new SignInError('Unexpected QuPai authorization.', true)
+    } finally { visit?.answer(connected) }
   }
   throw new SignInError('QuPai sign-in expired.', true)
+}
+
+// The next poll's time, or the browser that came back before it.
+async function waitOrVisit(ms, sleep, signal, back) {
+  if (!back) return void await sleep(ms, undefined, { signal })
+  const rest = new AbortController()
+  const waited = sleep(ms, undefined, { signal: AbortSignal.any([signal, rest.signal]) }).then(() => undefined)
+  waited.catch(() => {}) // left behind when the browser came first
+  try { return await Promise.race([waited, back.next()]) }
+  finally { rest.abort(); back.rest() }
 }
