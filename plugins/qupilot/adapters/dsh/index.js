@@ -1,4 +1,4 @@
-import { account, grantSource, SignInError } from '../../shared/account.js'
+import { account, grantSource, partnerSSO, SignInError } from '../../shared/account.js'
 import { accountSummary, flow } from './account.js'
 import { Gateway } from './gateway.js'
 
@@ -8,7 +8,7 @@ export const inject = ['authorization', 'credentials', 'commands', 'tools', 'wor
 const fault = error => ({ state: 'error', message: error instanceof SignInError
   ? error.message + (error.requiresLogin ? ' Run /qupilot login.' : '') : 'QuPai connection failed. Check your network and /qupilot status.' })
 const help = 'QuPilot · /qupilot login · /qupilot login cli · /qupilot status · /qupilot logout'
-const actions = new Set(['login', 'login cli', 'status', 'cancel', 'logout'])
+const actions = new Set(['login', 'login sso', 'login cli', 'status', 'cancel', 'logout'])
 
 // DSH saves command results in the session even with recordInput disabled.
 // Keep the device code and member identity exclusively on the authenticated
@@ -45,7 +45,7 @@ export function apply(ctx) {
 
   async function status(panel, signal) {
     if (attempt || ctx.authorization.describe(account)?.inFlight) {
-      return { state: 'pending', code: panel ? attempt?.code : undefined }
+      return { state: 'pending', code: panel ? attempt?.code : undefined, url: panel ? attempt?.url : undefined }
     }
     if (problem) return problem
     const tools = await gateway.discover(true)
@@ -64,9 +64,11 @@ export function apply(ctx) {
     current.done = Promise.resolve().then(() => ctx.authorization.begin({
       key: account, method, signal: current.controller.signal,
       interaction: {
-        notify({ code }) {
+        notify({ code, url }) {
           if (attempt !== current || current.controller.signal.aborted) return
           current.code = code
+          // A single-use ticket for this user. Only the account panel receives it.
+          if (method === 'sso') current.url = url
           ready.resolve()
         },
         async prompt() { throw new SignInError('Unexpected sign-in prompt.') },
@@ -85,7 +87,7 @@ export function apply(ctx) {
   async function run(action, panel = false, signal = lifetime.signal) {
     try {
       signal.throwIfAborted()
-      if (action === 'login' || action === 'login cli') await start(action === 'login' ? 'device' : 'cli')
+      if (action.startsWith('login')) await start(action === 'login' ? 'device' : action.slice('login '.length))
       if (action === 'logout' || action === 'cancel') {
         const pending = attempt
         pending?.controller.abort()
@@ -128,6 +130,13 @@ export function apply(ctx) {
         return Response.json({ state: 'invalid' }, { status: 400, headers })
       }
       const view = await run(action, true, AbortSignal.any([request.signal, lifetime.signal]))
+      // Offered until signed in, where the platform set it up.
+      if (view.state !== 'connected') {
+        try {
+          const sso = partnerSSO()
+          if (sso) view.sso = { name: sso.name }
+        } catch (error) { Object.assign(view, fault(error)) }
+      }
       return Response.json(view, { headers })
     },
   }), 'qupilot.account')
