@@ -58,7 +58,7 @@ QuPilot 把基于 [QuSpect](https://pypi.org/project/quspect/) 的量子线路�
 
 ## 连接 QuPai
 
-登录后可使用线上工具。连接方式有三种，各客户端分别连接。
+登录后可使用线上工具。连接方式有四种，各客户端分别连接。
 
 ### 通过浏览器登录
 
@@ -83,6 +83,24 @@ QuPilot 把基于 [QuSpect](https://pypi.org/project/quspect/) 的量子线路�
 - 客户端里已有的登录优先。
 - `QUPAI_SERVER` 指向其他 QuPai 平台时，该密钥会被拒绝。
 - `logout` 不会清除它。请取消该变量并重启客户端。
+
+### 通过提供 DSH 的平台登录
+
+如果平台内嵌了 DSH 和 QuPilot，并且是 QuPai 的登录合作方，账号面板会显示 **使用〈平台名〉账号登录**。点击后，在打开的 QuPai 页面点 **允许** 即可，不用输入授权码。关闭该页面或点 **取消**，QuPilot 保持未登录。
+
+平台需要在每个用户的 DSH 实例里设置以下环境变量：
+
+| 变量 | 值 |
+| --- | --- |
+| `QUPILOT_SSO_URL` | 平台的签票接口：`https` 地址，同一台机器上可用 `http` |
+| `QUPILOT_SSO_TOKEN` | 密钥，接口凭它判断这个实例属于哪个用户 |
+| `QUPILOT_SSO_NAME` | 按钮上显示的平台名，最多 40 个字符，可不设 |
+
+- QuPilot 发送 `POST`，带 `Authorization: Bearer <QUPILOT_SSO_TOKEN>` 和 `{"code": "BCDF-GHJK"}`。接口返回 `{"ticket": "<JWT>"}`，即该用户的 QuPai 合作方票据，其中 `sign_in_code` 为这个授权码。
+- **每个用户使用单独的 DSH 实例。** 一个实例只保存一个 QuPai 连接，多人共用实例就会共用同一个 QuPai 账号。
+- 接口只凭该密钥识别用户，并且只为该用户自己的实例发来的授权码签票。谁持有授权码对应的请求，谁就会得到密钥。
+- 平台需要先在 QuPai 登记为登录合作方，并提供用于验证票据的公钥。
+- 仅 DSH 支持这种方式。Codex 和 Claude Code 请使用其他方式。
 
 ## 你会看到什么
 
@@ -139,10 +157,10 @@ npm test
 npm pack
 ```
 
-`npm pack` 生成 DSH 用的 `client.js`、Codex 和 Claude Code 用的 `dist/`，并写出 `quspect-qupilot-0.1.9.tgz`。发版前可以这样试用该安装包：
+`npm pack` 生成 DSH 用的 `client.js`、Codex 和 Claude Code 用的 `dist/`，并写出 `quspect-qupilot-0.1.10.tgz`。发版前可以这样试用该安装包：
 
 ```sh
-archive="$PWD/quspect-qupilot-0.1.9.tgz"
+archive="$PWD/quspect-qupilot-0.1.10.tgz"
 
 # DSH Web，使用干净的配置
 dsh plugin --profile web add "$archive"

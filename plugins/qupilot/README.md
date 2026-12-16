@@ -58,7 +58,7 @@ QuPilot needs no QuPai account. Signed out, the model follows the `sandbox-sdk` 
 
 ## Connect to QuPai
 
-Signing in adds the hosted tools. There are three ways to connect, and each client connects separately.
+Signing in adds the hosted tools. There are four ways to connect, and each client connects separately.
 
 ### Sign in through the browser
 
@@ -83,6 +83,24 @@ Where nobody can approve in a browser, set `QUPAI_API_KEY` in the environment th
 - A sign-in made in the client comes first.
 - The key is refused when `QUPAI_SERVER` names another QuPai platform.
 - `logout` does not remove it. Unset the variable and restart the client.
+
+### Sign in through the platform that runs DSH for you
+
+Where a platform embeds DSH with QuPilot and is a QuPai sign-in partner, the account panel shows **Sign in with** the platform's name. Press it, then press **Allow** on the QuPai page that opens. There is no code to type. Closing that page or pressing **Cancel** leaves QuPilot signed out.
+
+The platform sets this up in the environment of each user's DSH instance:
+
+| Variable | Value |
+| --- | --- |
+| `QUPILOT_SSO_URL` | The platform's ticket endpoint: `https`, or `http` on the same machine |
+| `QUPILOT_SSO_TOKEN` | A secret that tells the endpoint which user this instance belongs to |
+| `QUPILOT_SSO_NAME` | The platform's name on the button, up to 40 characters. Optional |
+
+- QuPilot sends `POST` with `Authorization: Bearer <QUPILOT_SSO_TOKEN>` and `{"code": "BCDF-GHJK"}`. The endpoint answers `{"ticket": "<JWT>"}`: a QuPai partner ticket for that user, with the code as its `sign_in_code`.
+- **Run one DSH instance for each user.** An instance keeps one QuPai connection, so people who share an instance would share one QuPai account.
+- The endpoint identifies the user by the token only, and signs only codes that come from that user's own instance. Whoever holds the request behind a code receives the key.
+- QuPai must first register the platform as a sign-in partner, with the public key that verifies its tickets.
+- This works in DSH only. Codex and Claude Code use the other ways.
 
 ## What you see
 
@@ -139,10 +157,10 @@ npm test
 npm pack
 ```
 
-`npm pack` builds `client.js` for DSH and `dist/` for Codex and Claude Code, and writes `quspect-qupilot-0.1.9.tgz`. To try that archive before a release:
+`npm pack` builds `client.js` for DSH and `dist/` for Codex and Claude Code, and writes `quspect-qupilot-0.1.10.tgz`. To try that archive before a release:
 
 ```sh
-archive="$PWD/quspect-qupilot-0.1.9.tgz"
+archive="$PWD/quspect-qupilot-0.1.10.tgz"
 
 # DSH Web, in a clean profile
 dsh plugin --profile web add "$archive"
