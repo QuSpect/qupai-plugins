@@ -161,6 +161,7 @@ Skill descriptions are in English. The instructions in QuPilot's skills are in C
 | Document | Contents |
 | --- | --- |
 | [QuPilot guide](plugins/qupilot#readme) · [简体中文](plugins/qupilot/docs/README.zh-CN.md) | Requirements, installation, sign-in, results, limits, privacy, removal |
+| [DSH Web 图文指引 · 简体中文](docs/qupilot/dsh-web.zh-CN.md) | Install QuPilot, try a skill, simulate a Bell circuit locally and use QuSpect MCP after signing in. |
 | [QuPilot changelog](plugins/qupilot/CHANGELOG.md) | What changed in each version |
 | [QuPilot release checklist](plugins/qupilot/RELEASING.md) | How a version is built, tested and published |
 | [Contributing](CONTRIBUTING.md) | Development setup, adding a plugin or a skill, pull requests |
