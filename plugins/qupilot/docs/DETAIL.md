@@ -18,8 +18,8 @@
 ## Signed out and signed in
 
 - **Signed out.** The model writes QuSpect code and runs the open-source SDK on this machine, which needs Python 3.10 or later. Nothing is sent to QuPai.
-- **Signed in.** 22 hosted QuSpect tools are added, and results appear as circuit and measurement cards in the conversation. Hosted sampling and variational optimization handle up to six qubits. Larger circuits run locally.
-- **Simulation only.** QuPilot starts no job on real hardware.
+- **Signed in.** 24 hosted QuSpect tools are added, and results appear as circuit and measurement cards in the conversation. Hosted sampling handles up to 20 qubits and the variational tools 23. A device emulator runs a circuit with a real chip's published noise (LogicQubit's QZ01 first). Larger circuits run locally.
+- **Real chips.** QuPilot's tools only simulate. To run on LogicQubit's chips, open a chip session for one of your keys in QuPai; a script on this machine then sends the job there.
 
 ## Sign in
 

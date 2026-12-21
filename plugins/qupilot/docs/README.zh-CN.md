@@ -8,7 +8,7 @@
 QuPilot 把基于 [QuSpect](https://pypi.org/project/quspect/) 的量子线路设计、模拟和优化带到 **DeepSeek Harness (DSH) Web、Codex 和 Claude Code**。你继续使用各客户端自己的模型和对话。
 
 - **不需要账号即可使用。** 未登录时，模型编写 QuSpect 代码，在你的电脑上运行开源 SDK。
-- **登录后可用线上工具。** 登录 QuPai 后增加 22 个经过审查的 QuSpect 工具，用于绘图、采样、噪声、编译、变分算法和二值优化。
+- **登录后可用线上工具。** 登录 QuPai 后增加 24 个经过审查的 QuSpect 工具，用于绘图、采样、噪声、编译、变分算法、二值优化，以及按真机公布的校准数据仿真真机。
 - **给模型用的技能。** 7 个技能涵盖线路 API、常用线路、VQE 和 QAOA、QUBO 和 Ising 模型、最大割、本地 SDK 用法，以及 74 个量子算法的索引。
 - **看得懂的结果。** DSH 在对话中显示线路图和测量分布卡片。Codex 和 Claude Code 生成可离线查看的预览页。
 
@@ -124,9 +124,9 @@ QuPilot 把基于 [QuSpect](https://pypi.org/project/quspect/) 的量子线路�
 
 ## 范围
 
-- 全部是模拟。QuPilot 不会提交量子真机任务。
-- 线上采样和变分优化最多支持 6 个量子比特。更大的或自定义的模拟用 SDK 在本地运行。
-- QuPilot 适配 22 个经过审查的 QuSpect 工具，实际可用范围由服务和你的权限决定。
+- 线上工具都是模拟，真机仿真也一样：它按芯片公布的噪声计算。QuPilot 的工具不提交真机任务。在 LogicQubit 真机上运行，是本机脚本在你于 QuPai 开启的芯片会话里提交（`real-chips` 技能）。
+- 线上采样最多支持 20 个量子比特(精确密度矩阵噪声 11 个)，变分工具 23 个，每次调用 35 秒。更大的或自定义的模拟用 SDK 在本地运行。
+- QuPilot 适配 24 个经过审查的 QuSpect 工具，实际可用范围由服务和你的权限决定。
 
 ## 数据与隐私
 
@@ -159,10 +159,10 @@ npm test
 npm pack
 ```
 
-`npm pack` 生成 DSH 用的 `client.js`、Codex 和 Claude Code 用的 `dist/`，并写出 `quspect-qupilot-0.1.11.tgz`。发版前可以这样试用该安装包：
+`npm pack` 生成 DSH 用的 `client.js`、Codex 和 Claude Code 用的 `dist/`，并写出 `quspect-qupilot-0.1.12.tgz`。发版前可以这样试用该安装包：
 
 ```sh
-archive="$PWD/quspect-qupilot-0.1.11.tgz"
+archive="$PWD/quspect-qupilot-0.1.12.tgz"
 
 # DSH Web，使用干净的配置
 dsh plugin --profile web add "$archive"

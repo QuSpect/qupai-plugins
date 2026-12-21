@@ -136,7 +136,7 @@ test('only explicit CLI reuse stores a fingerprint and rejects a changed account
   const fx = network(t)
   assert.match(await manageAccount('status', 'claude', { credentials }), /signed out/)
   assert.equal(fx.requests.length, 0)
-  assert.match(await manageAccount('login', 'claude', { credentials, cli: true }), /22 QuSpect tools/)
+  assert.match(await manageAccount('login', 'claude', { credentials, cli: true }), /24 QuSpect tools/)
   assert.ok(!readFileSync(credentials.file, 'utf8').includes(key))
   put(key.replace(/x$/, 'z'))
   await assert.rejects(manageAccount('status', 'claude', { credentials }), /login claude/)
@@ -168,7 +168,7 @@ for (const target of ['codex','claude']) {
     assert.equal(fx.requests.length, 0)
     credentials.commit(grant)
     const { tools } = await client.listTools({})
-    assert.equal(tools.length, 22)
+    assert.equal(tools.length, 24)
     assert.deepEqual(Object.keys(tools.find(t => t.name === 'run_sampling').inputSchema.properties), ['code'])
     assert.ok(!JSON.stringify(tools).includes(key))
     assert.ok((await call('unreviewed')).isError)
@@ -191,8 +191,8 @@ test('signed out names the local run, and QUPAI_API_KEY connects without a store
   assert.match(await manageAccount('status', 'claude', { credentials }), /signed out\. QuSpect still runs locally/)
   assert.equal(fx.requests.length, 0)
   process.env.QUPAI_API_KEY = key
-  assert.match(await manageAccount('status', 'claude', { credentials }), /22 QuSpect tools\. Connected by QUPAI_API_KEY\./)
-  assert.equal((await client.listTools({})).tools.length, 22)
+  assert.match(await manageAccount('status', 'claude', { credentials }), /24 QuSpect tools\. Connected by QUPAI_API_KEY\./)
+  assert.equal((await client.listTools({})).tools.length, 24)
   assert.equal(credentials.readRecord(account), undefined)
   assert.match(await manageAccount('logout', 'claude', { credentials }), /QUPAI_API_KEY is set here/)
   delete process.env.QUPAI_API_KEY
@@ -248,4 +248,13 @@ test('partial native charts retain the full denominator, untrusted labels and ex
   const invalid = await sample({ ...counts, truncated: false })
   assert.match(invalid.content[0].text, /No chart/)
   assert.equal(readdirSync(join(home,'.qupilot/results')).length, 1)
+})
+
+test('an emulated run on a real chip gets the same measurement chart', async t => {
+  const home = temp(t)
+  const result = { emulated: true, shots: 100, truncated: false, num_clbits: 2, counts: { '00': 52, '11': 45, '01': 3 } }
+  const answer = await present('emulate_on_device', {}, { content: [{ type: 'text', text: JSON.stringify(result) }] }, { home, template })
+  const [, csv] = answer.content[0].text.split('\n').slice(-3)
+  assert.match(answer.content[0].text, /QuSpect measurement distribution/)
+  assert.equal(readFileSync(csv, 'utf8'), 'state,count,probability\n00,52,0.52\n11,45,0.45\n01,3,0.03\n')
 })

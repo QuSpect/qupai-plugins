@@ -8,7 +8,7 @@
 QuPilot brings quantum circuit design, simulation and optimization with [QuSpect](https://pypi.org/project/quspect/) to **DeepSeek Harness (DSH) Web, Codex and Claude Code**. You keep the model and the conversation of the client you already use.
 
 - **Works without an account.** Signed out, the model writes QuSpect code and runs the open-source SDK on your own machine.
-- **Hosted tools when you sign in.** A QuPai sign-in adds 22 reviewed QuSpect tools for diagrams, sampling, noise, compilation, variational methods and binary optimization.
+- **Hosted tools when you sign in.** A QuPai sign-in adds 24 reviewed QuSpect tools for diagrams, sampling, noise, compilation, variational methods, binary optimization and emulation of a real chip from its published calibration.
 - **Skills for the model.** Seven skills cover the circuit API, standard circuits, VQE and QAOA, QUBO and Ising models, Max-Cut, local SDK use and an index of 74 quantum algorithms.
 - **Results you can read.** DSH shows circuit and measurement cards in the conversation. Codex and Claude Code get offline preview pages.
 
@@ -124,9 +124,9 @@ If only `qupilot_status` is listed in Codex or Claude Code, QuPai is not connect
 
 ## Limits
 
-- Everything is simulation. QuPilot starts no hardware job.
-- Hosted sampling and variational optimization support up to six qubits. Larger or custom simulations run locally with the SDK.
-- QuPilot recognizes 22 reviewed QuSpect tools. Which of them are available depends on the service and on your access.
+- The hosted tools are simulation, the device emulator too: it reproduces a real chip's published noise. QuPilot's tools start no hardware job. A run on LogicQubit's real chips is a script on your machine, within a chip session you open in QuPai (the `real-chips` skill).
+- Hosted sampling supports up to 20 qubits (11 for exact density-matrix noise) and the variational tools up to 23, each call within 35 seconds. Larger or custom simulations run locally with the SDK.
+- QuPilot recognizes 24 reviewed QuSpect tools. Which of them are available depends on the service and on your access.
 
 ## Data and privacy
 
@@ -159,10 +159,10 @@ npm test
 npm pack
 ```
 
-`npm pack` builds `client.js` for DSH and `dist/` for Codex and Claude Code, and writes `quspect-qupilot-0.1.11.tgz`. To try that archive before a release:
+`npm pack` builds `client.js` for DSH and `dist/` for Codex and Claude Code, and writes `quspect-qupilot-0.1.12.tgz`. To try that archive before a release:
 
 ```sh
-archive="$PWD/quspect-qupilot-0.1.11.tgz"
+archive="$PWD/quspect-qupilot-0.1.12.tgz"
 
 # DSH Web, in a clean profile
 dsh plugin --profile web add "$archive"

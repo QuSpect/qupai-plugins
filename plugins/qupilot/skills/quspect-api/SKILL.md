@@ -50,10 +50,18 @@ for i in range(3):
 也在"任意 `.属性`"之列,一律被拒**(报 `attribute 'append' is not allowed`);要攒列表
 用推导式或 `xs = xs + [v]`。源码上限 32KB、300 有效行(空行与纯注释行不计)、2000 个语法树节点;门多时用循环配角度列表,不要一行一个门。
 
+## 真机仿真
+
+`list_device_emulators` 列出可仿真的真机，每台带校准日期和 T1、T2、单比特、CZ、读出保真度的中位数。
+`emulate_on_device(device, code 或 qasm, shots?, seed?)` 按真机提交时的布局编译线路，再用这台芯片公布的
+门保真度、等待时的 T1/T2 衰减和读出误差模拟，返回与 `run_sampling` 相同的 counts，以及用到的物理比特、
+脉冲和 CZ 数、芯片上的时长和 `estimated_fidelity`。线路里不要写噪声信道。结果是仿真，不是真机运行：
+用 `run_sampling` 得到理想 counts，再用 `compare_distributions` 对比，说明噪声的影响并写明校准日期。
+
 ## 线上服务的范围
 
-线上采样、变分求解、哈密顿量演化编译和拓扑映射至多 6 个量子比特。更宽的线路先读 `sandbox-sdk`。
-`get_statevector` 至多 12 个量子比特，`get_density_matrix` 至多 6 个。
+线上采样至多 20 个量子比特(噪声采样 `montecarlo` 20 个、`density` 11 个),变分求解至多 23 个,每次调用至多 35 秒。
+更宽或更久的计算先读 `sandbox-sdk`。`get_statevector` 至多 12 个量子比特，`get_density_matrix` 至多 6 个。
 绘图和导出至多 256 个操作，QASM 至多 64 KiB。采样至多 100 万 shots。
 采样前绑定全部参数并加入测量。保留用户指定的 shots 和随机种子。
 计数键左起第一个字符是 q0。频率等于该结果的计数除以实际 shots。对照两次实验时按各自返回的计数列表。

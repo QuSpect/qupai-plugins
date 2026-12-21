@@ -2,6 +2,17 @@
 
 All notable changes to QuPilot (`@quspect/qupilot`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org).
 
+## 0.1.12 (2026-12-21)
+
+### Added
+
+- A `real-chips` skill runs a circuit on LogicQubit's real chips: the user opens a chip session for one of their keys in QuPai, and a QuSpect script on this machine sends the job there through QuPai, on the session's chip and qubits. The model compares the result with the ideal and the emulated counts. QuPilot's own tools still start no hardware job.
+- Two hosted tools emulate a real quantum chip from the calibration its cloud published: `list_device_emulators` names the chips, with when each was calibrated, and `emulate_on_device` compiles a circuit for one as a real submission would be placed, then simulates it with that chip's gate and CZ fidelities, T1/T2 decay and readout errors. The first chip is LogicQubit's QZ01 (17 qubits). An emulated run gets the same measurement chart as a sampling run. It is still a simulation.
+
+### Changed
+
+- Hosted simulation is no longer held to six qubits: sampling takes up to 20 qubits (11 for exact density-matrix noise) and the variational tools 23, each call within 35 seconds. The six-qubit limit was meant for QuPai's own agents, which have a sandbox for wider work; a client outside QuPai has none. Needs QuPai with qupai-gateway 9c9bfa4 and qupai-mcp-quspect 0.14.0.
+
 ## 0.1.11 (2026-12-16)
 
 ### Changed
