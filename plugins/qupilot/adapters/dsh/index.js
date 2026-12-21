@@ -1,4 +1,5 @@
-import { account, grantSource, partnerSSO, SignInError } from '../../shared/account.js'
+import { account, currentMember, grantSource, partnerSSO, SignInError } from '../../shared/account.js'
+import { actions as hardware, follow, followed, HardwareError, vendors } from '../../shared/hardware.js'
 import { accountSummary, flow } from './account.js'
 import { Gateway } from './gateway.js'
 
@@ -140,4 +141,79 @@ export function apply(ctx) {
       return Response.json(view, { headers })
     },
   }), 'qupilot.account')
+
+  // A run on a real quantum processor, for the result card's button. The user starts each step on the page:
+  // nothing here is a tool, and the model cannot reach it. The same admission as the account route, a custom
+  // header, and a fixed list of steps. The user's QuPai key stays in this host; their vendor key passes through
+  // already sealed for QuPai.
+  // As in QuPai, the end of a run wakes the conversation: a background job of this session reads the run until
+  // it ends, and DSH tells the session's model with a notice, not with a message of the user's. The job only
+  // follows: stopping it leaves the task with the vendor as it is.
+  const following = new Set(), told = new Set()
+  async function followRun(input) {
+    const want = followed(input)
+    if (following.has(want.run)) return { following: true }
+    if (told.has(want.run)) return { following: false, told: true }
+    following.add(want.run)
+    let started = false
+    try {
+      const jobs = ctx.get('jobs')
+      if (!jobs) return { following: false, why: 'no-jobs' }
+      if (!ctx.agents.get(want.session)) {
+        const found = await ctx.get('sessionController')?.resolveAgent(want.session)
+        if (!found || 'error' in found) return { following: false, why: 'no-session' }
+      }
+      jobs.start({
+        kind: 'hardware-run', owner: want.session,
+        label: (want.zh ? '真机执行 · ' : 'Hardware run · ') + vendors[want.provider].name[want.zh ? 'zh' : 'en'],
+        run(job) {
+          const op = new AbortController()
+          const done = follow(want, { secret: async () => (await currentMember(ctx.credentials))?.secret,
+            signal: AbortSignal.any([op.signal, lifetime.signal]), progress: line => job.updateProgress(line) })
+            .then(end => {
+              job.append(end.text + '\n')
+              told.add(want.run)
+              return { status: end.ok ? 'completed' : 'failed' }
+            }, () => ({ status: 'killed' }))
+            .finally(() => following.delete(want.run))
+          return { cancel: () => op.abort(), done }
+        },
+      })
+      started = true
+      return { following: true }
+    } catch (error) {
+      if (error instanceof HardwareError) throw error
+      return { following: false, why: typeof error?.code === 'string' && /^[A-Z_]{1,64}$/.test(error.code) ? error.code : 'failed' }
+    } finally { if (!started) following.delete(want.run) }
+  }
+
+  ctx.effect(() => ctx.connection.fetch.register({
+    path: '/api/qupilot/hardware',
+    methods: ['POST'], requestBody: 'buffered',
+    async fetch(request) {
+      const name = request.headers.get('X-QuPilot-Action') ?? ''
+      const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }
+      const answer = (body, status = 200) => Response.json(body, { status, headers })
+      if (request.method !== 'POST' || !(name === 'follow' || Object.hasOwn(hardware, name)) || new URL(request.url).search) return answer({ ok: false, code: 'invalid' }, 400)
+      const step = hardware[name]
+      let input
+      try {
+        const text = await request.text()
+        if (text.length > 131072) throw new Error()
+        input = text ? JSON.parse(text) : {}
+        if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error()
+      } catch { return answer({ ok: false, code: 'invalid' }, 400) }
+      const signal = AbortSignal.any([request.signal, lifetime.signal])
+      try {
+        const member = await currentMember(ctx.credentials)
+        if (!member) throw new HardwareError('signed-out')
+        const result = await (name === 'follow' ? followRun(input) : step === hardware.overview ? step(member.secret, signal) : step(member.secret, input, signal))
+        if ((await currentMember(ctx.credentials))?.secret !== member.secret) throw new HardwareError('signed-out')
+        return answer({ ok: true, result })
+      } catch (error) {
+        if (error instanceof HardwareError) return answer({ ok: false, code: error.code, ...(error.detail ? { detail: error.detail } : {}) })
+        return answer({ ok: false, code: error instanceof SignInError ? 'signed-out' : 'unreachable' })
+      }
+    },
+  }), 'qupilot.hardware')
 }

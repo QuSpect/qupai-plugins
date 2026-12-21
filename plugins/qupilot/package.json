@@ -1,6 +1,6 @@
 {
   "name": "@quspect/qupilot",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "description": "Quantum circuit design, simulation and optimization with QuSpect for DeepSeek Harness Web, Codex and Claude Code",
   "license": "Apache-2.0",
   "author": "Quspect",

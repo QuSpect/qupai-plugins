@@ -1,5 +1,6 @@
 import { figureEvents } from './figures.js'
 import { distribution, tableText } from '../../../shared/distribution.js'
+import { hardwareRuns } from './hardware-view.js'
 
 const icons = {
   copy: 'M9 9h11v11H9z M5 15H4V4h11v1',
@@ -66,6 +67,8 @@ export function registerFigures(ctx, React, css) {
       h('svg', { viewBox: '0 0 24 24', width: 16, height: 16, fill: 'none', 'aria-hidden': true },
         h('path', { d: icons[icon], stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' })))
   }
+
+  const useHardware = hardwareRuns(React, t, action)
 
   function Copy({ text }) {
     const [flag, setFlag] = useState('')
@@ -340,7 +343,35 @@ export function registerFigures(ctx, React, css) {
         h(Counts, { key:data.id, data, number: ++run })))
   }
 
+  // Under the answer of a finished turn, where DSH keeps a turn's own actions: one Run on hardware button for
+  // each sampling of that turn that can run on a processor, with the run's progress and result below it.
+  function HardwareRun({ data, label, host }) {
+    const hardware = useHardware(data, label, host)
+    return hardware && h('div', { className: 'qs-tail-run' }, hardware.button, hardware.panel, hardware.dialog)
+  }
+
+  function HardwareTail({ turn, useChat, sessionId }) {
+    const number = typeof turn === 'number' ? turn : turn?.turn
+    const host = useMemo(() => ({ session: sessionId }), [sessionId])
+    const figures = useChat(snapshot => {
+      for (const key of snapshot.locations.getTurn(number)) {
+        const node = snapshot.nodes.get(key)
+        if (node?.kind === figureEvents.kind) return node.data
+      }
+    })
+    let count = 0
+    const runs = (figures ?? []).flatMap(data => data.kind === 'circuit' ? [] : [{ data, number: ++count }]).filter(item => item.data.run)
+    if (!runs.length) return null
+    return h('section', { className: 'qs-figures qs-tail', 'aria-label': t('Run on hardware', '真机执行') },
+      h('style', null, css),
+      runs.map(({ data, number }) => h(HardwareRun, { key: data.id, data, host,
+        label: runs.length > 1 ? data.label || data.circuit || t('Sampling ', '采样 ') + number : '' })))
+  }
+
   ctx.uiConversation.events.register(figureEvents)
+  ctx.slots.inject('conversation.chat.turnTail', () => ctx.slots.register({
+    name: 'conversation.chat.turnTail', id: '@quspect/qupilot/hardware',
+  }, HardwareTail))
   ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({
     name: 'conversation.chat.node', key: figureEvents.kind,
   }, Figures))

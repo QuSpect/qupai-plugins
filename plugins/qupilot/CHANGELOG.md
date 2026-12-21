@@ -2,6 +2,18 @@
 
 All notable changes to QuPilot (`@quspect/qupilot`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org).
 
+## 0.1.13 (2026-12-21)
+
+### Added
+
+- **Run on hardware** in DeepSeek Harness. Under the answer of a finished turn, an ideal sampling of QuSpect code (up to six qubits) has a button that runs the same circuit on a real quantum processor: choose a vendor, enter your own API key for it (the card links to where the vendor issues one), choose a device and shots, look at the compiled run and confirm. QuPai compiles, sends and follows the task on your own account with the vendor, and the hardware counts are shown under the answer beside the simulation with the total variation distance and the classical fidelity. Circuits of up to six qubits.
+- The key is encrypted in the browser for QuPai before it is sent, and the DeepSeek Harness host only carries it. QuPilot provides no vendor key.
+- The run is started by the user alone. No tool offers it to the model. When the run ends, the conversation is woken as QuPai's is: a background job of the session finishes with the counts and the comparison, and the model reads them against the simulation, with no message of the user's in between. A run that ended while DeepSeek Harness was not running is read when its conversation is next opened.
+
+### Requires
+
+- A QuPai that takes a result action's source from a plugin (`POST /v1/threads/{thread_id}/tool-actions/source`). On an earlier QuPai the button says that hardware runs are not open yet.
+
 ## 0.1.12 (2026-12-21)
 
 ### Added
