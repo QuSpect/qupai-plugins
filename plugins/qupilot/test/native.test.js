@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { buildPreview } from '../scripts/build-client.mjs'
 import { Client, InMemoryTransport } from '@modelcontextprotocol/client'
-import { chmodSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -163,12 +163,13 @@ for (const target of ['codex','claude']) {
   test(target + ' starts without network, filters tool inputs and rejects calls after logout', async t => {
     const { client, fx, call, credentials } = await bridge(t, target)
     const empty = (await client.listTools({})).tools
-    assert.deepEqual(empty.map(t => t.name), ['qupilot_status'])
+    assert.deepEqual(empty.map(t => t.name), ['qupilot_status', 'show_result'])
     assert.ok(empty[0].description.includes('login ' + target))
     assert.equal(fx.requests.length, 0)
     credentials.commit(grant)
     const { tools } = await client.listTools({})
-    assert.equal(tools.length, 24)
+    assert.equal(tools.length, 25)
+    assert.equal(tools[0].name, 'show_result')
     assert.deepEqual(Object.keys(tools.find(t => t.name === 'run_sampling').inputSchema.properties), ['code'])
     assert.ok(!JSON.stringify(tools).includes(key))
     assert.ok((await call('unreviewed')).isError)
@@ -192,11 +193,11 @@ test('signed out names the local run, and QUPAI_API_KEY connects without a store
   assert.equal(fx.requests.length, 0)
   process.env.QUPAI_API_KEY = key
   assert.match(await manageAccount('status', 'claude', { credentials }), /24 QuSpect tools\. Connected by QUPAI_API_KEY\./)
-  assert.equal((await client.listTools({})).tools.length, 24)
+  assert.equal((await client.listTools({})).tools.length, 25)
   assert.equal(credentials.readRecord(account), undefined)
   assert.match(await manageAccount('logout', 'claude', { credentials }), /QUPAI_API_KEY is set here/)
   delete process.env.QUPAI_API_KEY
-  assert.deepEqual((await client.listTools({})).tools.map(tool => tool.name), ['qupilot_status'])
+  assert.deepEqual((await client.listTools({})).tools.map(tool => tool.name), ['qupilot_status', 'show_result'])
 })
 
 test('expired grants and reflected keys never enter a native tool result or trigger a retry', async t => {
@@ -263,4 +264,54 @@ test('an emulated run on a real chip gets the same measurement chart', async t =
   assert.deepEqual(JSON.parse(Buffer.from(payload, 'base64').toString()).sample.chip,
     { name: 'QZ01-repetition_code', day: '2026-10-09', scale: 2, overrides: [['cz_fidelity', 0.999]], changed: true })
   assert.equal(readFileSync(csv, 'utf8'), 'state,count,probability\n00,52,0.52\n11,45,0.45\n01,3,0.03\n')
+})
+
+const localCounts = { counts: { '00': 527, '11': 497 }, shots: 1024, seed: 7, circuit: 'bell', num_qubits: 2, quspect: '0.6.4' }
+const pagePayload = html => JSON.parse(Buffer.from(/atob\('([A-Za-z0-9+/=]+)'\)/.exec(readFileSync(html, 'utf8'))[1], 'base64').toString())
+
+test('a local run gets the hosted preview pages with no sign-in and no request', async t => {
+  const { home, fx, call } = await bridge(t, 'claude')
+  const put = (name, value) => { const path = join(home, name); writeFileSync(path, value); return path }
+  const circuit = put('bell.svg', circuitSvg), counts = put('bell-counts.json', JSON.stringify(localCounts)), source = put('bell.py', 'qc.h(0)')
+  const answer = await call('show_result', { circuit, counts, source })
+  assert.ok(!answer.isError)
+  const text = answer.content[0].text
+  assert.match(text, /^Local QuSpect run\./)
+  assert.match(text, /1024 shots: 00 527, 11 497/)
+  assert.doesNotMatch(text, /<svg|qc\.h/)
+  const [drawing, chart] = text.split('\n').slice(-2)
+  assert.deepEqual(pagePayload(drawing).files, ['circuit.svg', 'source.py'])
+  assert.deepEqual(pagePayload(chart).sample.local, { version: '0.6.4' })
+  assert.equal(readFileSync(chart, 'utf8').includes('Local run'), true)
+  // One of the two is enough.
+  assert.equal((await call('show_result', { counts })).content[0].text.split('\n').length, 3)
+  assert.equal(fx.requests.length, 0)
+})
+
+test('show_result reads only named, regular files of the right kind and says what is wrong', async t => {
+  const { home, fx, call } = await bridge(t)
+  const put = (name, value) => { const path = join(home, name); writeFileSync(path, value); return path }
+  const refused = async (args, says) => {
+    const answer = await call('show_result', args)
+    assert.equal(answer.isError, true)
+    assert.match(answer.content[0].text, says)
+  }
+  const good = put('good.json', JSON.stringify(localCounts))
+  await refused({}, /Name a circuit file/)
+  await refused({ counts: good, path: '/etc/passwd' }, /Unknown argument/)
+  await refused({ counts: 'good.json' }, /absolute path/)
+  await refused({ counts: join(home, 'missing.json') }, /There is no file/)
+  await refused({ counts: put('secret.txt', 'private') }, /\.json file/)
+  await refused({ circuit: put('page.svg', circuitSvg.replace('</svg>', '<script>alert(1)</script></svg>')) }, /not a QuSpect diagram/)
+  await refused({ counts: put('short.json', JSON.stringify({ ...localCounts, shots: 2000 })) }, /add up to shots/)
+  // A run on a chip is not a local simulation, whatever the file calls it.
+  await refused({ counts: put('chip.json', JSON.stringify({ ...localCounts, chip: 'QZ01' })) }, /cannot be drawn/)
+  await refused({ circuit: put('big.svg', ' '.repeat(2_097_153)) }, /too large/)
+  if (process.platform !== 'win32') {
+    const link = join(home, 'link.json')
+    symlinkSync(good, link)
+    await refused({ counts: link }, /There is no file/)
+  }
+  assert.equal(existsSync(join(home, '.qupilot/results')), false)
+  assert.equal(fx.requests.length, 0)
 })

@@ -1,6 +1,6 @@
 # Releasing QuPilot
 
-`@quspect/qupilot` has been on npm since 0.1.1. One reviewed archive serves DSH Web, Codex and Claude Code. Pushing a release tag publishes the package from GitHub; a push to a branch publishes nothing. Run the commands below in this folder, `plugins/qupilot`. The examples below use 0.1.14.
+`@quspect/qupilot` has been on npm since 0.1.1. One reviewed archive serves DSH Web, Codex and Claude Code. Pushing a release tag publishes the package from GitHub; a push to a branch publishes nothing. Run the commands below in this folder, `plugins/qupilot`. The examples below use 0.1.15.
 
 ## 1. Build and inspect the candidate
 
@@ -10,18 +10,18 @@ Use a clean checkout of the intended commit with Node.js 24 and npm 11. For each
 npm ci --ignore-scripts
 npm test
 npm pack
-tar -tzf quspect-qupilot-0.1.14.tgz
-shasum -a 256 quspect-qupilot-0.1.14.tgz
+tar -tzf quspect-qupilot-0.1.15.tgz
+shasum -a 256 quspect-qupilot-0.1.15.tgz
 ```
 
-The build creates `client.js` for DSH, `dist/qupilot-mcp.cjs` for the other two clients and `dist/THIRD-PARTY-NOTICES.txt` for bundled dependencies. Verify the CLI, three adapters, shared modules, DSH metadata, detail page and icon, prompts, seven skills, 74 algorithm notes, documentation, license and notices. Exclude private server or SDK implementations, credentials, machine paths, test output and development dependencies.
+The build creates `client.js` for DSH, `dist/qupilot-mcp.cjs` for the other two clients and `dist/THIRD-PARTY-NOTICES.txt` for bundled dependencies. Verify the CLI, three adapters, shared modules, DSH metadata, detail page and icon, prompts, eight skills, 74 algorithm notes, documentation, license and notices. Exclude private server or SDK implementations, credentials, machine paths, test output and development dependencies.
 
 ## 2. Test the exact archive
 
 Use a disposable OS user or independent test homes for all three clients. Run from the archive directory. Use a separate trusted test workspace for client sessions. Signing in, using a model and running tools may consume account resources.
 
 ```sh
-archive="$PWD/quspect-qupilot-0.1.14.tgz"
+archive="$PWD/quspect-qupilot-0.1.15.tgz"
 dsh plugin --profile web add "$archive"
 dsh web --dump-config
 npx --yes --package="$archive" qupilot install codex
@@ -31,8 +31,8 @@ claude plugin details qupilot
 claude plugin validate "$HOME/.qupilot/marketplaces/claude/plugins/qupilot" --json
 ```
 
-- Verify exactly one `qupilot` and `qupilot-skills` in DSH. Both native plugins should be enabled under `qupilot@quspect-local` with seven skills and one `quspect` MCP server. Check a repeat install and a restart without the npx cache.
-- Check the signed-out state: ask for a Bell circuit with 1,024 shots and confirm a local QuSpect run with no request to QuPai. Then check `QUPAI_API_KEY`, browser approval with the matching client label and tool discovery. Use the DSH panel or run `npx --yes --package="$archive" qupilot login codex` and repeat for `claude`. Inspect `status` without copying keys or approval codes into chat or logs.
+- Verify exactly one `qupilot` and `qupilot-skills` in DSH. Both native plugins should be enabled under `qupilot@quspect-local` with eight skills and one `quspect` MCP server. Check a repeat install and a restart without the npx cache.
+- Check the signed-out state: ask for a Bell circuit with 1,024 shots and confirm a local QuSpect run with no request to QuPai, shown by `show_result` as cards in DSH and as preview pages in the other two clients. Repeat it signed in: the run stays local. Then check `QUPAI_API_KEY`, browser approval with the matching client label and tool discovery. Use the DSH panel or run `npx --yes --package="$archive" qupilot login codex` and repeat for `claude`. Inspect `status` without copying keys or approval codes into chat or logs.
 - Run the Bell and Bell-plus-X examples from [README.md](README.md) in each client. DSH should show cards above the final text on initial display and replay. Open the two native previews offline. Verify counts, frequency denominator, error bars, zoom and exports.
 - Disconnect one client. Confirm that further calls require sign-in there and that other sessions remain connected. Revoke test keys through QuPai when done.
 - Test the DSH migration separately with an old local preview and its archive. Keep the original archive available for rollback.
@@ -44,11 +44,11 @@ Pushing the tag publishes the plugin. Nobody types a one-time code.
 1. Tag the merged commit and push the tag:
 
    ```sh
-   git tag -a qupilot-v0.1.14 -m "QuPilot 0.1.14" <merge commit>
-   git push origin qupilot-v0.1.14
+   git tag -a qupilot-v0.1.15 -m "QuPilot 0.1.15" <merge commit>
+   git push origin qupilot-v0.1.15
    ```
 
-2. `npm.yml` starts by itself. It checks that the tag is on `main` and matches `package.json`, then builds, tests, packs and publishes. A stable version goes to the `latest` tag and a version such as `0.1.14-beta.1` goes to `beta`. A version npm already has is left alone.
+2. `npm.yml` starts by itself. It checks that the tag is on `main` and matches `package.json`, then builds, tests, packs and publishes. A stable version goes to the `latest` tag and a version such as `0.1.15-beta.1` goes to `beta`. A version npm already has is left alone.
 
 To rehearse a release without uploading, start the workflow by hand under **Actions › npm › Run workflow**, enter the tag and keep **dry run** checked.
 
@@ -67,20 +67,20 @@ Use this when the workflow cannot run. Confirm access to `@quspect` with `npm wh
 For a stable release, the administrator runs this in an interactive terminal, where npm can ask for the one-time code:
 
 ```sh
-npm publish ./quspect-qupilot-0.1.14.tgz --access public --tag latest --registry https://registry.npmjs.org
+npm publish ./quspect-qupilot-0.1.15.tgz --access public --tag latest --registry https://registry.npmjs.org
 ```
 
 Name the registry explicitly: a machine whose default registry is a mirror cannot publish. The registry lists a new version a few minutes after the command returns, and serves its archive a few minutes after that.
 
-For a beta, use a prerelease version such as `0.1.14-beta.1` and the `beta` tag together. See [npm publish](https://docs.npmjs.com/cli/v11/commands/npm-publish/) and [distribution tags](https://docs.npmjs.com/cli/v11/commands/npm-dist-tag/).
+For a beta, use a prerelease version such as `0.1.15-beta.1` and the `beta` tag together. See [npm publish](https://docs.npmjs.com/cli/v11/commands/npm-publish/) and [distribution tags](https://docs.npmjs.com/cli/v11/commands/npm-dist-tag/).
 
 ## 4. Verify registry installation
 
 In new test profiles with no local preview installed, run
 
 ```sh
-npm view @quspect/qupilot@0.1.14 version dist.integrity bin
-npx @quspect/qupilot@0.1.14 --version
+npm view @quspect/qupilot@0.1.15 version dist.integrity bin
+npx @quspect/qupilot@0.1.15 --version
 npx @quspect/qupilot@latest install dsh
 npx @quspect/qupilot@latest install codex
 npx @quspect/qupilot@latest install claude

@@ -3,9 +3,10 @@ name: quspect-api
 description: Read before writing or checking QuSpect circuits, gates, measurements or simulator code.
 ---
 
-通过当前客户端提供的 QuSpect 工具执行操作。下文使用工具短名。用户同时要画图和采样时，
-对同一条线路先调用 `render_circuit_svg`，再调用 `run_sampling`，先展示结果再简要解读。
-未登录时不需要授权：按 `sandbox-sdk` 在本机运行 QuSpect。只有用户要用线上工具时，才引导在客户端指定的入口完成 QuPai 授权。不要在对话中索取或读取密钥、密码或授权码。
+**默认在本机运行，是否登录 QuPai 都一样**：按 `sandbox-sdk` 写脚本，用 `show_result` 展示。本技能讲门集、比特序，以及线上工具
+`code` 的写法。线上工具（下文用短名）用于真机仿真，或本机不能运行 QuSpect、用户要求用 QuPai 时。这时用户同时要画图和采样，
+就对同一条线路先调用 `render_circuit_svg`，再调用 `run_sampling`，先展示结果再简要解读。
+只有要用线上工具时，才引导用户在客户端指定的入口完成 QuPai 授权。不要在对话中索取或读取密钥、密码或授权码。
 引用文件的相对路径从本技能所在的目录起算。
 
 # QuSpect 线路 API(受限子集)
@@ -67,7 +68,7 @@ for i in range(3):
 ## 线上服务的范围
 
 线上采样至多 20 个量子比特(噪声采样 `montecarlo` 20 个、`density` 11 个),变分求解至多 23 个,每次调用至多 35 秒。
-更宽或更久的计算先读 `sandbox-sdk`。`get_statevector` 至多 12 个量子比特，`get_density_matrix` 至多 6 个。
+更宽或更久的计算在本机做（`sandbox-sdk`）。`get_statevector` 至多 12 个量子比特，`get_density_matrix` 至多 6 个。
 绘图和导出至多 256 个操作，QASM 至多 64 KiB。采样至多 100 万 shots。
 采样前绑定全部参数并加入测量。保留用户指定的 shots 和随机种子。
 计数键左起第一个字符是 q0。频率等于该结果的计数除以实际 shots。对照两次实验时按各自返回的计数列表。

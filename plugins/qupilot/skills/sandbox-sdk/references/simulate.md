@@ -1,7 +1,7 @@
 # 在本地环境中模拟和分析线路
 
 用 quspect 0.6.4 的 `QuantumCircuit`、`Simulator`、`DensityMatrixSimulator`、噪声模型和算符在本地环境模拟,
-用于工具上限之外的规模、自定义噪声、算符矩阵与期望值、批量扫描和自己画图。比特序、内存与时间的
+用于采样、自定义噪声、算符矩阵与期望值、批量扫描和自己画图。比特序、内存与时间的
 实测数字都在这里。
 
 先检查本地 Python 包和资源限制。使用独立的工作区脚本计算并核对结果，说明版本和数据来源。
@@ -33,8 +33,7 @@ print(qc.draw())
   `inplace=True` 改原线路。
 - `dagger()` 反转所有指令,测量也会被挪到最前面:先对无测量的部分取 `dagger()` 再加测量。
 - 两个参数相乘(`a * b`)抛 `TypeError`;参数只能仿射组合。`bind_parameters` 漏一个就 `ValueError`。
-- SDK 的 `QuantumCircuit` 没有 `rzz/rxx/ryy`(工具的受限 `code` 才有),写 `cx(u, v).rz(θ, v).cx(u, v)`;
-  反过来,SDK 有 `sx`、`sxdg`,受限 `code` 没有。
+- 0.6.3 起 SDK 的 `QuantumCircuit` 自带 `rzz/rxx/ryy`。受限 `code` 里的门在 SDK 里都有，同一份线路两边都能用。
 
 ## Simulator 与比特序
 

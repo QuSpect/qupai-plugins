@@ -183,3 +183,24 @@ test('an emulated run is charted in DSH with its chip, and a changed noise is ne
   // A run on a real processor starts from an ideal sampling only.
   assert.equal(figure.run, undefined)
 })
+
+test('one local run draws its diagram and its counts, says it is local and offers no hardware run', () => {
+  const local = { counts: bell.counts, shots: 1024, seed: 7, circuit: 'bell', num_qubits: 2, quspect: '0.6.4' }
+  const shown = (meta, id = 'mine') => [{ ...call(id, 'show_result', 4), data: { ...call(id, 'show_result', 4).data, arguments: '{"code":"qc.h(0)"}' } },
+    result(id, { quspect: { version: 1, kind: 'local', ...meta } })]
+  const both = replay(shown({ files: { svg, source: 'qc.h(0)' }, counts: JSON.stringify(local) }))
+  assert.deepEqual(both.map(f => [f.kind, f.id]), [['circuit', 'mine'], ['counts', 'mine:1']])
+  assert.deepEqual(both[1].local, { version: '0.6.4' })
+  assert.equal(both[1].circuit, 'bell')
+  assert.equal(both[1].noisy, false)
+  assert.equal(both[1].run, undefined)
+  // The same result twice, as a replay gives it, is one set of cards.
+  const once = shown({ counts: JSON.stringify(local) })
+  assert.equal(replay([...once, once[1]]).length, 1)
+  const [noisy] = replay(shown({ counts: JSON.stringify({ ...local, noise: 'depolarizing 1%' }) }))
+  assert.deepEqual([noisy.noisy, noisy.method], [true, 'depolarizing 1%'])
+  for (const field of ['chip', 'device', 'backend', 'emulated', 'hardware']) {
+    assert.equal(replay(shown({ counts: JSON.stringify({ ...local, [field]: 'QZ01' }) })).length, 0, field)
+  }
+  assert.equal(replay(shown({ files: { svg: svg.replace('<g ', '<script/><g ') } })).length, 0)
+})

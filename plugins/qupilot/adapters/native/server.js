@@ -3,9 +3,11 @@ import { Server } from '@modelcontextprotocol/server'
 import manifest from '../../package.json' with { type: 'json' }
 import { grants } from './storage.js'
 import { remote, safeReason, signedOutHelp } from './session.js'
-import { present } from './artifacts.js'
+import { present, presentLocal } from './artifacts.js'
+import { showResult } from '../../shared/local.js'
 
 const statusName = 'qupilot_status'
+const localTool = { ...showResult, description: showResult.description + ' Give absolute paths. The answer names a preview page to link.' }
 const message = (text, isError = false) => ({ content: [{ type: 'text', text }], ...(isError ? { isError } : {}) })
 
 // Low-level MCP handlers let the remote service own the input schemas and
@@ -37,12 +39,17 @@ export function createBridge(target, { instructions, template, home, credentials
       return { tools: [{
         name: statusName, description: 'Check QuPilot availability. ' + reason,
         inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-      }] }
+      }, localTool] }
     }
-    return { tools: [...catalog.values()].map(({ name, description, inputSchema }) => ({ name, description, inputSchema })) }
+    return { tools: [localTool, ...[...catalog.values()].map(({ name, description, inputSchema }) => ({ name, description, inputSchema }))] }
   })
   server.setRequestHandler('tools/call', async (request, ctx) => {
     const { name, arguments: args = {} } = request.params
+    // A local run needs neither an account nor a connection.
+    if (name === localTool.name) {
+      try { return await presentLocal(args, { template, home }) }
+      catch (error) { return message(error.message, true) }
+    }
     const { catalog, reason } = await discover()
     if (name === statusName) return message(reason || 'QuSpect connected. Refresh your tool list.')
     if (!catalog) return message(reason, true)

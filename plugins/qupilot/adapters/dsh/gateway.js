@@ -2,6 +2,7 @@ import { circuitFiles } from '../../shared/figure-data.js'
 import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { currentMember } from '../../shared/account.js'
+import { localResult, localSummary, showResult } from '../../shared/local.js'
 import { allowed, checkQubo, circuitNames, connect, displayedCircuit } from '../../shared/quspect.js'
 
 // DSH suppresses the prompt together with the tool loader in restricted agents.
@@ -10,11 +11,12 @@ const guide = ['../../prompts/qupilot.md', './prompt.md']
 const prefix = 'mcp__quspect__'
 // Not an error: a signed-out conversation continues on the user's machine.
 const signedOut = 'QuPai is not connected, so no hosted QuSpect tool was loaded. Continue locally: read the '
-  + 'sandbox-sdk skill, write the circuit as a Python script and run QuSpect on this machine. '
-  + 'For the hosted tools the user can click QuPilot or run /qupilot login. Never ask for a key in chat.'
+  + 'sandbox-sdk skill, write the circuit as a Python script, run QuSpect on this machine and draw its files with '
+  + prefix + 'show_result. Only emulating a real chip, running on one, or a machine that cannot run QuSpect needs QuPai: '
+  + 'for those the user can click QuPilot or run /qupilot login. Never ask for a key in chat.'
 const descriptions = {
   render_circuit_svg: 'Render QuSpect code and save the SVG, Python source and available QASM/QSAL exports in the session directory. DSH Web displays the diagram and source inline. Do not embed a second image, print paths, draw a text diagram or paste code unless requested.',
-  run_sampling: 'Sample a measured QuSpect circuit (code or qasm) on the QuPai simulator, up to 20 qubits. Use qc.measure_all(). Default 1024 shots. Supply seed for a reproducible sample. Use a brief label in the user’s language without repeating shots or seed. DSH Web charts the returned counts and frequencies. Summarize the result briefly. Give a table only when requested. A single measurement basis cannot distinguish a Bell pair from a matching classical mixture. Only run statistical tests when requested.',
+  run_sampling: 'Sample a measured QuSpect circuit (code or qasm) on the QuPai simulator, up to 20 qubits. Use it when the user wants to run the circuit on a real quantum processor (its card has the button for that), beside a chip emulation, or when QuSpect cannot run on this machine. Use qc.measure_all(). Default 1024 shots. Supply seed for a reproducible sample. Use a brief label in the user’s language without repeating shots or seed. DSH Web charts the returned counts and frequencies. Summarize the result briefly. Give a table only when requested. A single measurement basis cannot distinguish a Bell pair from a matching classical mixture. Only run statistical tests when requested.',
 }
 
 // The optional PNG is a workspace export. The client displays the original SVG.
@@ -70,6 +72,41 @@ async function saveCircuit(ctx, exec, result) {
   }
   const note = 'DSH Web displays a circuit card. Do not embed or present it again.'
   return { summary: note + ' Saved files:\n' + saved.join('\n'), ...files }
+}
+
+// Files a script on this machine saved. They are read inside the session's file system, never from QuPai,
+// and reach the page as presentation metadata, as a hosted diagram does.
+async function readLocal(ctx, exec) {
+  if (!exec.agent || exec.host) throw new Error('Cannot read QuSpect files in this session.')
+  const cwd = await ctx.workingDirectory.ensure(exec.agent, exec.signal)
+  return async (path, limit) => {
+    const entry = await ctx.fs.lstat(path, { cwd }, exec.signal)
+    if (entry?.type !== 'file') throw new Error('There is no file at ' + path + '. Run the script first, then give the path it saved.')
+    const target = await ctx.fs.resolve(path, { cwd, signal: exec.signal })
+    return new TextDecoder().decode(await ctx.fs.readBytes(target, exec.signal, limit))
+  }
+}
+
+function localTool(ctx) {
+  return {
+    name: prefix + showResult.name,
+    description: showResult.description + ' DSH Web draws the cards. Do not embed the files again, print their paths or draw a text diagram.',
+    parameters: showResult.inputSchema,
+    output: {
+      schema: {
+        type: 'object', additionalProperties: false, required: ['summary'],
+        properties: { summary: { type: 'string' }, svg: { type: 'string' }, source: { type: 'string' }, counts: { type: 'string' } },
+      },
+      render: (_, value) => [{ type: 'text', text: value.summary }],
+      presentationMeta: (_, { svg, source, counts }) => ({ quspect: { version: 1, kind: 'local',
+        ...(svg ? { files: circuitFiles({ svg, source }) } : {}), ...(counts ? { counts } : {}) } }),
+    },
+    async execute(args, exec) {
+      const result = await localResult(args, await readLocal(ctx, exec))
+      return { summary: 'DSH Web shows this local run as cards.\n' + localSummary(result), ...result.files,
+        ...(result.counts ? { counts: result.counts } : {}) }
+    },
+  }
 }
 
 const textOutput = { schema: { type: 'string' }, render: (_, text) => [{ type: 'text', text }] }
@@ -132,7 +169,9 @@ export class Gateway {
         section: 'mcp:quspect:qupilot', order: 'MCP_SERVERS', text: guide,
         retirement: 'The earlier QuPilot instructions for QuSpect are no longer active.',
       },
-      description: 'Load QuSpect quantum simulation tools for this conversation. Before coding a circuit read the quspect-api skill. '
+      description: 'Load hosted QuSpect tools on QuPai for this conversation. Load them to emulate a real chip, to sample a circuit '
+        + 'the user wants to run on a real quantum processor, or when QuSpect cannot run on this machine or the user asks for QuPai. '
+        + 'For anything else read the sandbox-sdk skill, run QuSpect on this machine and call ' + prefix + 'show_result. '
         + 'Request only the short names needed, then call each with prefix ' + prefix + '. '
         + 'Loading tools never runs them. Load a missing tool here if it is absent after resuming. '
         + 'Without a QuPai sign-in nothing loads and the reply says how to run QuSpect locally.',
@@ -143,6 +182,7 @@ export class Gateway {
       output: textOutput,
       execute: ({ tools }, { agent }) => this.load(tools, agent),
     })
+    ctx.tools.register(localTool(ctx))
     // Native DSH request headers retain tool names across a restart. Restore
     // those names from the live grant and listing, never the saved schemas or
     // arguments. An offline service must not block opening the conversation.

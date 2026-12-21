@@ -87,11 +87,11 @@ function fixture(t, options = {}) {
   return { ctx, gateway, agent, exec, tools, calls, requests, events, files, deliveries }
 }
 
-test('signed out leaves only the loader, which points to a local run with no requests to QuPai', async t => {
+test('signed out leaves the loader, which points to a local run, and its card, with no requests to QuPai', async t => {
   const { ctx, gateway, requests, tools, exec, agent } = fixture(t)
   ctx.credentials.readRecord = () => undefined
   assert.equal(await gateway.discover(), undefined)
-  assert.equal(tools.size, 1)
+  assert.deepEqual([...tools.keys()], ['mcp__quspect__load_tools', 'mcp__quspect__show_result'])
   const reply = await tools.get('mcp__quspect__load_tools').execute({ tools: ['run_sampling'] }, exec)
   assert.match(reply, /not connected/)
   assert.match(reply, /sandbox-sdk/)
@@ -266,7 +266,7 @@ test('restore only reviewed tool names using fresh schemas and no replay', async
   assert.deepEqual([...agent.ctx.tools.keys()], ['mcp__quspect__run_sampling'])
   const restored = agent.ctx.tools.get('mcp__quspect__run_sampling')
   assert.deepEqual(Object.keys(restored.parameters.properties), ['code'])
-  assert.equal(tools.size, 1)
+  assert.equal(tools.size, 2)
   assert.equal(requests.filter(r => r.init.body?.includes('tools/list')).length, 1)
   assert.equal(calls.length, 0)
 })
@@ -362,4 +362,39 @@ test('only the reviewed QuSpect loader owns the QuPilot prompt and 24 tool names
   assert.match(text, /Never ask for a key/)
   assert.doesNotMatch(text, /qpk_|https?:|LoadSkill|ReadArtifact|PresentFiles|QPU|Q[uU]TeX/)
   assert.equal(requests.length, 0)
+})
+
+const drawing = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"/>'
+const bell = JSON.stringify({ counts: { '00': 527, '11': 497 }, shots: 1024, seed: 7, circuit: 'bell', quspect: '0.6.4' })
+
+test('a local run is drawn from the session files, signed out, and its files never reach the model', async t => {
+  const { ctx, exec, tools, requests } = fixture(t)
+  ctx.credentials.readRecord = () => undefined
+  const disk = new Map([['/session/bell.svg', drawing], ['/session/bell.json', bell], ['/session/bell.py', 'qc.h(0)']])
+  const reads = []
+  Object.assign(ctx.fs, {
+    lstat: (path, { cwd }) => disk.has(cwd + '/' + path) ? { type: 'file' } : undefined,
+    readBytes(target, signal, limit) { reads.push([target, limit]); return new TextEncoder().encode(disk.get(target)) },
+  })
+  const show = tools.get('mcp__quspect__show_result')
+  const value = await show.execute({ circuit: 'bell.svg', counts: 'bell.json', source: 'bell.py' }, exec)
+  const [block] = show.output.render({}, value)
+  assert.match(block.text, /1024 shots: 00 527, 11 497/)
+  assert.doesNotMatch(block.text, /<svg|qc\.h/)
+  assert.deepEqual(show.output.presentationMeta({}, value), { quspect: { version: 1, kind: 'local', files: { svg: drawing, source: 'qc.h(0)' }, counts: bell } })
+  assert.deepEqual(reads, [['/session/bell.svg', 2097152], ['/session/bell.json', 1048576], ['/session/bell.py', 262144]])
+  await assert.rejects(show.execute({ counts: 'missing.json' }, exec), /There is no file/)
+  await assert.rejects(show.execute({ counts: 'bell.json' }, { ...exec, agent: undefined }), /Cannot read/)
+  assert.equal(requests.length, 0)
+})
+
+test('hosted tools with a local equal say that they are the fallback, and a chip emulation does not', async t => {
+  const { gateway, tools } = fixture(t, { catalog: [tool('inspect_circuit'), tool('emulate_on_device'), tool('list_device_emulators')] })
+  const loaded = await gateway.discover()
+  assert.match(loaded.get('inspect_circuit').description, /^For when QuSpect cannot run on this machine/)
+  for (const name of ['emulate_on_device', 'list_device_emulators']) assert.equal(loaded.get(name).description, name)
+  const loader = tools.get('mcp__quspect__load_tools')
+  assert.match(loader.description, /emulate a real chip/)
+  assert.match(loader.description, /run QuSpect on this machine and call mcp__quspect__show_result/)
+  assert.match(loader.guidance.text, /Run on this machine first/)
 })

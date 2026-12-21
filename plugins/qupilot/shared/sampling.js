@@ -19,6 +19,10 @@ function chipData(v) {
   return { name, day, scale, overrides, fidelity, changed }
 }
 
+// A file from a script on this machine carries its labels at the top level. It names no chip: a result
+// that does is not a local simulation, and must not be drawn as one.
+const chipFields = ['chip', 'device', 'backend', 'emulated', 'hardware']
+
 // Read the first JSON block, never model-authored Markdown, the parity note,
 // or an arbitrary tool's payload. Incomplete histograms keep the real denominator.
 export function sampleData(text, mode) {
@@ -37,7 +41,9 @@ export function sampleData(text, mode) {
     if (total > v.shots) return null
   }
   if (!total || (total < v.shots && v.truncated !== true)) return null
-  const meta = v.sampling_metadata
+  const local = mode === 'local'
+  if (local && chipFields.some(key => v[key] != null)) return null
+  const meta = local ? { label: v.label, circuit_name: v.circuit, parameters: v.parameters } : v.sampling_metadata
   const params = record(meta?.parameters) ? Object.entries(meta.parameters) : []
   const parameters = params.length <= 1024 && params.every(([key,n]) => cleanLabel(key) && Number.isFinite(n)) ? params : []
   const chip = mode === 'emulated' ? chipData(v) : undefined
@@ -47,7 +53,8 @@ export function sampleData(text, mode) {
     qubits: natural(v.num_qubits) ? v.num_qubits : undefined,
     seed: natural(v.seed) ? v.seed : undefined,
     label: cleanLabel(meta?.label), circuit: cleanLabel(meta?.circuit_name), parameters,
-    noisy: mode !== 'ideal', method: cleanLabel(v.noise_method),
+    noisy: local ? v.noise != null && v.noise !== false : mode !== 'ideal', method: cleanLabel(local ? v.noise : v.noise_method),
     ...(chip ? { chip } : {}),
+    ...(local ? { local: { version: cleanLabel(v.quspect) } } : {}),
   }
 }
