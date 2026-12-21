@@ -45,7 +45,7 @@ test('the shared prompt and skills do not assume a DSH command or a prefixed rem
 })
 
 for (const host of [codex, claude]) {
-  test(host.id + ' produces a native plugin with its own manifest and seven usable skills', t => {
+  test(host.id + ' produces a native plugin with its own manifest and eight usable skills', t => {
     const home = temp(t)
     materialize(host, home)
     const root = join(home, 'plugins/qupilot')
@@ -67,7 +67,7 @@ for (const host of [codex, claude]) {
     assert.doesNotMatch(JSON.stringify(mcp), /qpk_|Bearer|Authorization|_npx|\/Users\//)
     assert.ok(read(join(root, 'THIRD-PARTY-NOTICES.txt')).includes('@modelcontextprotocol/server'))
     const skills = readdirSync(join(root, 'skills'))
-    assert.equal(skills.length, 7)
+    assert.equal(skills.length, 8)
     assert.equal(readdirSync(join(root, 'skills/algorithm-index/references')).filter(p => p.endsWith('.md')).length, 74)
     for (const skill of skills) {
       const text = read(join(root, 'skills', skill, 'SKILL.md'))

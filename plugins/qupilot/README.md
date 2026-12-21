@@ -124,7 +124,7 @@ If only `qupilot_status` is listed in Codex or Claude Code, QuPai is not connect
 
 ## Limits
 
-- Everything is simulation. QuPilot starts no hardware job. The device emulator reproduces a real chip's published noise; it is still a simulation.
+- The hosted tools are simulation, the device emulator too: it reproduces a real chip's published noise. QuPilot's tools start no hardware job. A run on LogicQubit's real chips is a script on your machine, within a chip session you open in QuPai (the `real-chips` skill).
 - Hosted sampling supports up to 20 qubits (11 for exact density-matrix noise) and the variational tools up to 23, each call within 35 seconds. Larger or custom simulations run locally with the SDK.
 - QuPilot recognizes 24 reviewed QuSpect tools. Which of them are available depends on the service and on your access.
 

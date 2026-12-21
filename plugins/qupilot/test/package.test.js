@@ -7,7 +7,7 @@ import pkg from '../package.json' with { type: 'json' }
 const root = new URL('../', import.meta.url)
 const text = path => readFileSync(new URL(path, root), 'utf8')
 const entries = path => readdirSync(new URL(path, root)).sort()
-const skills = ['algorithm-index', 'circuit-recipes', 'ising-optimization', 'max-cut', 'quspect-api', 'sandbox-sdk', 'variational']
+const skills = ['algorithm-index', 'circuit-recipes', 'ising-optimization', 'max-cut', 'quspect-api', 'real-chips', 'sandbox-sdk', 'variational']
 
 test('one package provides the QuPilot executable, DSH bundle and browser factory', () => {
   const lock = JSON.parse(text('package-lock.json'))
@@ -60,7 +60,7 @@ test('the bundled client builds deterministically without browser-side modules o
   assert.deepEqual([...client.matchAll(/require\('([^']+)'\)/g)].map(m => m[1]), ['react'])
 })
 
-test('the prompt routes to exactly seven skills with working reference links', () => {
+test('the prompt routes to exactly eight skills with working reference links', () => {
   const guide = text('prompts/qupilot.md')
   assert.deepEqual(entries('skills'), skills)
   for (const skill of skills) {
