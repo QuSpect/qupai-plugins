@@ -44,7 +44,7 @@ export async function present(name, args, result, options) {
   }
   if (!text) return reply('QuSpect returned no readable result.', true)
   if (name === 'run_sampling' || name === 'run_noisy_sampling' || name === 'emulate_on_device') {
-    const sample = sampleData(text, name === 'run_sampling' ? 'ideal' : 'noisy')
+    const sample = sampleData(text, name === 'run_sampling' ? 'ideal' : name === 'emulate_on_device' ? 'emulated' : 'noisy')
     if (!sample) return reply(text + '\nNo chart was created. Check the returned counts and shots.')
     try {
       const files = { 'sampling.csv': tableText(sample, ',') + '\n', 'sampling.json': text + '\n' }

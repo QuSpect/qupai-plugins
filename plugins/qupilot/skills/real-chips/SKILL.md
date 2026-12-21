@@ -14,7 +14,8 @@ description: Run a circuit on LogicQubit's real superconducting chips through Qu
 
 1. 用 `run_sampling` 得到理想 counts。
 2. 芯片在 `list_device_emulators` 里时，用 `emulate_on_device` 在这台芯片的仿真上跑同一条线路，看
-   `estimated_fidelity` 和噪声下的分布，告诉用户真机大概会得到什么。
+   `estimated_fidelity` 和噪声下的分布，告诉用户真机大概会得到什么。想知道损失主要来自哪种误差，或外推能挽回
+   多少，按 quspect-api 的 `references/chip-noise-study.md` 做假设实验和噪声序列。
 3. 用户确认后再提交真机：说清芯片、比特、shots 和线路数。每个作业都是真实硬件运行，会计费，不要循环重试。
 
 ## 用户在 QuPai 里要做的（只能由用户本人完成）

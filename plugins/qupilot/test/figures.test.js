@@ -158,3 +158,28 @@ test('errors, unrelated, legacy file-only and other-turn calls do not create spu
   const noisy=replay([call('n','run_noisy_sampling',1),result('n')])
   assert.equal(noisy[0].noisy,true)
 })
+
+test('an emulated run is charted in DSH with its chip, and a changed noise is never shown as the chip as calibrated', () => {
+  const device = { device: 'logicqubit/QZ01-repetition_code', name: 'QZ01-repetition_code', qubits: 17, calibrated_at: '2026-10-09 17:02:43' }
+  const run = { ...bell, emulated: true, device, estimated_fidelity: 0.925455 }
+  const emulated = p => sampleData(JSON.stringify({ ...run, ...p }), 'emulated')
+  // A server before the noise options says nothing of them: the chip as calibrated.
+  assert.deepEqual(emulated().chip, { name: 'QZ01-repetition_code', day: '2026-10-09', scale: 1, overrides: [], fidelity: 0.925455, changed: false })
+  assert.equal(emulated().noisy, true)
+  const changed = emulated({ as_calibrated: false, noise_scale: 2, calibration_overrides: { cz_fidelity: 0.999 } }).chip
+  assert.deepEqual([changed.scale, changed.overrides, changed.changed], [2, [['cz_fidelity', 0.999]], true])
+  // What it cannot read is dropped, but the run still counts as changed.
+  const odd = emulated({ as_calibrated: false, noise_scale: 'x', calibration_overrides: { '<b>': 1 } }).chip
+  assert.deepEqual([odd.scale, odd.overrides, odd.changed], [1, [], true])
+  assert.equal(emulated({ device: { name: '\u202efake' } }).chip, undefined)
+  // Only the emulator's own result names a chip.
+  assert.equal(sampleData(JSON.stringify(run), 'ideal').chip, undefined)
+  assert.equal(sampleData(JSON.stringify(run), 'noisy').chip, undefined)
+  const event = result('e')
+  event.data.message.content[0].text = JSON.stringify(run)
+  const [figure] = replay([call('e', 'emulate_on_device', 1), event])
+  assert.equal(figure.kind, 'counts')
+  assert.equal(figure.chip.name, 'QZ01-repetition_code')
+  // A run on a real processor starts from an ideal sampling only.
+  assert.equal(figure.run, undefined)
+})

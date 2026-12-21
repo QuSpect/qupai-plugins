@@ -48,6 +48,12 @@ QuPilot 把基于 [QuSpect](https://pypi.org/project/quspect/) 的量子线路�
 
 理想模拟中，第一次只会得到 00 和 11。加 X 门后两位每次都不同。单个测量基下的计数无法独立证明纠缠。
 
+登录后，可以在花真机作业之前，先看一块真实芯片会把线路变成什么样：
+
+> 在逻辑比特 QZ01 的芯片仿真上运行 5 比特 GHZ 线路，4000 次采样，种子 7，与理想结果并排显示。这块芯片的哪一种误差代价最大？再做一组噪声序列，外推到零噪声。
+
+模型先做理想采样，再按芯片公布的校准做仿真，然后每次只改善一类误差（CZ、读出、相干时间）重跑，最后放大芯片噪声并外推回零。这些全部是仿真：卡片上写明芯片和校准日期，噪声被放大或改写过的运行会标出**非校准状态**和所改的内容。改变噪声需要 QuPai 的 QuSpect 工具为 0.15.0 或更高版本；更早的版本只能按校准状态仿真。
+
 ## 不登录直接使用
 
 没有 QuPai 账号也能用。未登录时，模型按 `sandbox-sdk` 技能把线路写成 Python 脚本，在你的电脑上运行开源的 [`quspect`](https://pypi.org/project/quspect/)，并报告脚本的真实输出。这期间不会向 QuPai 发送任何内容。
@@ -171,10 +177,10 @@ npm test
 npm pack
 ```
 
-`npm pack` 生成 DSH 用的 `client.js`、Codex 和 Claude Code 用的 `dist/`，并写出 `quspect-qupilot-0.1.13.tgz`。发版前可以这样试用该安装包：
+`npm pack` 生成 DSH 用的 `client.js`、Codex 和 Claude Code 用的 `dist/`，并写出 `quspect-qupilot-0.1.14.tgz`。发版前可以这样试用该安装包：
 
 ```sh
-archive="$PWD/quspect-qupilot-0.1.13.tgz"
+archive="$PWD/quspect-qupilot-0.1.14.tgz"
 
 # DSH Web，使用干净的配置
 dsh plugin --profile web add "$archive"
