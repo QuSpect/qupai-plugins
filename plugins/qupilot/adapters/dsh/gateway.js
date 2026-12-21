@@ -14,7 +14,7 @@ const signedOut = 'QuPai is not connected, so no hosted QuSpect tool was loaded.
   + 'For the hosted tools the user can click QuPilot or run /qupilot login. Never ask for a key in chat.'
 const descriptions = {
   render_circuit_svg: 'Render QuSpect code and save the SVG, Python source and available QASM/QSAL exports in the session directory. DSH Web displays the diagram and source inline. Do not embed a second image, print paths, draw a text diagram or paste code unless requested.',
-  run_sampling: 'Sample a measured QuSpect circuit (code or qasm) on the QuPai simulator, up to six qubits. Use qc.measure_all(). Default 1024 shots. Supply seed for a reproducible sample. Use a brief label in the user’s language without repeating shots or seed. DSH Web charts the returned counts and frequencies. Summarize the result briefly. Give a table only when requested. A single measurement basis cannot distinguish a Bell pair from a matching classical mixture. Only run statistical tests when requested.',
+  run_sampling: 'Sample a measured QuSpect circuit (code or qasm) on the QuPai simulator, up to 20 qubits. Use qc.measure_all(). Default 1024 shots. Supply seed for a reproducible sample. Use a brief label in the user’s language without repeating shots or seed. DSH Web charts the returned counts and frequencies. Summarize the result briefly. Give a table only when requested. A single measurement basis cannot distinguish a Bell pair from a matching classical mixture. Only run statistical tests when requested.',
 }
 
 // The optional PNG is a workspace export. The client displays the original SVG.
@@ -107,7 +107,7 @@ function definition(ctx, tool) {
   return {
     name: prefix + rawName, description: descriptions[rawName] ?? tool.description, parameters: tool.inputSchema,
     output: rawName === 'render_circuit_svg' ? circuitOutput
-      : ['run_sampling', 'run_noisy_sampling'].includes(rawName) ? samplingOutput : textOutput,
+      : ['run_sampling', 'run_noisy_sampling', 'emulate_on_device'].includes(rawName) ? samplingOutput : textOutput,
     async execute(args, exec) {
       const result = await tool.invoke(args, exec.signal)
       const text = result.content.filter(block => block.type === 'text').map(block => block.text).join('\n')

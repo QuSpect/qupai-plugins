@@ -28,7 +28,7 @@ export const allowed = [
   'get_statevector', 'get_density_matrix', 'compare_distributions', 'check_distribution',
   'fermion_to_qubit', 'transpile_circuit', 'compile_hamiltonian_evolution',
   'vqe_optimize', 'expectation_gradient', 'solve_qubo', 'solve_ising', 'build_qft',
-  'generate_random_circuit',
+  'generate_random_circuit', 'list_device_emulators', 'emulate_on_device',
 ]
 
 // The hosted Runtime can resolve its own files and record precomputed results.
@@ -40,7 +40,7 @@ const omit = {
 
 const descriptions = {
   render_circuit_svg: 'Render the supplied QuSpect circuit as SVG, with its source and available QASM and QSAL exports. This only renders the definition, not a separate simulation’s parameter bindings.',
-  run_sampling: 'Simulate a measured circuit (code or qasm) on QuSpect, up to six qubits. Use qc.measure_all(). Default 1024 shots. Supply seed for reproducible sampling. Classical bit 0 comes first. A single measurement basis cannot establish entanglement.',
+  run_sampling: 'Simulate a measured circuit (code or qasm) on QuSpect, up to 20 qubits. Use qc.measure_all(). Default 1024 shots. Supply seed for reproducible sampling. Classical bit 0 comes first. A single measurement basis cannot establish entanglement.',
   expectation_gradient: 'Compute an expectation and exact gradient for a parameterized ansatz and Hamiltonian. Load the variational skill for the format.',
   solve_qubo: 'Minimize x^T Q x by simulated annealing using the full square matrix. Each pair i < j has coefficient Q[i][j] + Q[j][i]. Recompute best_objective_value, not the internal best_energy. For tiny cases verify all bit strings with this same formula.',
   solve_ising: 'Minimize a logical Ising model by simulated annealing. Provide fields and couplings. Verify feasible candidates against the original objective.',

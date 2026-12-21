@@ -303,7 +303,7 @@ test('refused discovery does not prevent resuming and a later explicit load can 
 })
 
 test('complete two-bit histograms preserve the original JSON and count matching versus different bits', async t => {
-  const { gateway } = fixture(t, { catalog: [tool('run_sampling'), tool('run_noisy_sampling')] })
+  const { gateway } = fixture(t, { catalog: [tool('run_sampling'), tool('run_noisy_sampling'), tool('emulate_on_device')] })
   for (const { output } of (await gateway.discover()).values()) {
     for (const [counts, summary] of [
       [{ '00': 527, '11': 497 }, '同值（00、11）1024 次，异值（01、10）0 次，共 1024 次，全部同值'],
@@ -344,14 +344,14 @@ test('a slow listing cannot prevent a conversation from opening or add tools aft
   assert.equal(agent.ctx.tools.size, 0)
 })
 
-test('only the reviewed QuSpect loader owns the QuPilot prompt and 22 tool names', t => {
+test('only the reviewed QuSpect loader owns the QuPilot prompt and 24 tool names', t => {
   const { tools, requests } = fixture(t)
   const loader = tools.get('mcp__quspect__load_tools')
   assert.equal(loader.guidance.order, 'MCP_SERVERS')
   assert.equal(loader.guidance.section, 'mcp:quspect:qupilot')
   const names = loader.parameters.properties.tools.items.enum
-  assert.equal(names.length, 22)
-  assert.equal(new Set(names).size, 22)
+  assert.equal(names.length, 24)
+  assert.equal(new Set(names).size, 24)
   assert.ok(names.includes('run_sampling') && names.includes('render_circuit_svg'))
   assert.ok(names.every(n => !/hardware|lqcloud|qpu|qutex|submit/.test(n)))
   const text = loader.guidance.text

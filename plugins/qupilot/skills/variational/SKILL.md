@@ -10,7 +10,7 @@ description: VQE, QAOA, parameterized circuits, Pauli Hamiltonians, molecular en
 
 # 变分量子算法(VQE / QAOA)
 
-线上工具最多 6 个量子比特。计算分子能量先读 `references/chemistry.md` 并检查依赖。
+线上变分工具最多 23 个量子比特，每次调用 35 秒。计算分子能量先读 `references/chemistry.md` 并检查依赖。
 需要更大的系统或自定义循环时，加载 sandbox-sdk。
 
 - `vqe_optimize(ansatz_code, hamiltonian, initial_params?, maxiter=200)`

@@ -43,7 +43,7 @@ export async function present(name, args, result, options) {
     return reply('QuSpect circuit. Link the preview first, then briefly interpret the result.\n' + saved.join('\n'))
   }
   if (!text) return reply('QuSpect returned no readable result.', true)
-  if (name === 'run_sampling' || name === 'run_noisy_sampling') {
+  if (name === 'run_sampling' || name === 'run_noisy_sampling' || name === 'emulate_on_device') {
     const sample = sampleData(text, name === 'run_sampling' ? 'ideal' : 'noisy')
     if (!sample) return reply(text + '\nNo chart was created. Check the returned counts and shots.')
     try {
