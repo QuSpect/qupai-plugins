@@ -3,14 +3,15 @@ name: circuit-recipes
 description: QuSpect circuits for Bell and GHZ states, Grover search, Grover-Long and QFT.
 ---
 
-通过当前客户端提供的 QuSpect 工具执行操作。下文使用工具短名。用户同时要画图和采样时，
-对同一条线路先调用 `render_circuit_svg`，再调用 `run_sampling`，先展示结果再简要解读。
-未登录时，引导用户在客户端指定的入口完成 QuPai 授权，不要在对话中索取或读取密钥、密码或授权码。
+**默认在本机运行，是否登录 QuPai 都一样。** 按 `sandbox-sdk` 写一个 QuSpect 脚本，运行后用 `show_result` 展示线路图和计数，
+再简要解读。本机能算的不送到 QuPai，也不为此要求登录。QFT 用 `build_qft_circuit`。
+下文的线上工具（用短名）只在本机不能运行 QuSpect，或用户要求用 QuPai 时使用；输入格式两边相同。看真实芯片的噪声或上真机，
+读 quspect-api 和 real-chips。不要在对话中索取或读取密钥、密码或授权码。
 引用文件的相对路径从本技能所在的目录起算。
 
 # 量子算法配方
 
-用 quspect-api 的受限语法搭建线路。
+本机脚本和线上工具可用同一份线路代码（quspect-api 的受限语法是完整 SDK 的子集）。
 
 ## Bell / GHZ(纠缠)
 
@@ -39,11 +40,11 @@ Grover-Long 用**可调相位 φ**(而非固定 π)让 J 次迭代后成功率**
 
 ## QFT / VQE
 
-- QFT:**用 build_qft 工具**(正/逆变换、可选末尾 SWAP),别手搓相位门;语义约定
+- QFT:**本机用 `quspect.algorithms.build_qft_circuit`,线上用 `build_qft` 工具**(正/逆变换、可选末尾 SWAP),别手搓相位门;语义约定
   与何时才需要手写见 `references/qft.md`。
-- **VQE / QAOA / 变分优化:见 `skill({"name":"variational"})`**。用 vqe_optimize 工具:你写参数化
-  ansatz + 用 Pauli 串写哈密顿量,工具内部跑精确梯度 + BFGS 求最优参数与基态能量(求基态能量、
-  Max-Cut 等都走它)。别自己写优化循环。
+- **VQE / QAOA / 变分优化:见 `skill({"name":"variational"})`**。你写参数化
+  ansatz + 用 Pauli 串写哈密顿量,用本机的 `vqe` 函数(或线上的 `vqe_optimize`)跑精确梯度 + BFGS 求最优参数与基态能量(求基态能量、
+  Max-Cut 等都走它)。
 
 当用户同时需要绘图和采样时，使用同一份代码。核对比特序和测量分布。
 同一测量基的相关性不足以证明纠缠。展示了图片后，除非用户另有要求，不重复绘制字符图或贴出代码。

@@ -1,13 +1,13 @@
 # 本地环境中的变分算法(quspect 0.6.4 SDK)
 
-`vqe_optimize` / `expectation_gradient` 的固定选项不够时,在本地环境用 `ObservableObjective` +
-`AdjointEngine` / `SamplingEngine` 自写目标和优化循环。只做本地模拟与分析;
-在工具上限内的 VQE/QAOA 仍走工具(`skill({"name":"variational"})`)。
+只要最低能量和最优参数时,用 `references/local-tools.md` 里的 `vqe` 函数。需要更多控制时,用 `ObservableObjective` +
+`AdjointEngine` / `SamplingEngine` 自写目标和优化循环。只做本地模拟与分析;ansatz 和哈密顿量的写法见
+`skill({"name":"variational"})`。
 
-## 什么时候离开工具
+## 什么时候自写循环
 
-`vqe_optimize` 是 BFGS + 精确伴随梯度:至多 64 个参数、512 项、maxiter 500、23 比特(迭代多的优化约到 20)、35 秒。
-在这些之内、只要最低能量与最优参数时用工具。改为本地计算的理由:换优化器(COBYLA、
+线上的 `vqe_optimize` 是 BFGS + 精确伴随梯度:至多 64 个参数、512 项、maxiter 500、23 比特(迭代多的优化约到 20)、35 秒。
+自写循环的理由:换优化器(COBYLA、
 SPSA、Adam)或多起点;超出上述上限;有限 shots 或含噪声的目标;能量地形、参数扫描、热启动、
 逐层加深(QAOA p → p+1);同一个态上同时求多个观测量。
 

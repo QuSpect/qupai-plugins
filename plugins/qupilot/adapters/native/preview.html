@@ -91,11 +91,13 @@
     setScale(100)
     select('footer').textContent = tr('Zoom or scroll to inspect gates. Exports are in the same folder.', '缩放或滚动查看各个量子门。导出文件保存在同一目录。')
   } else {
-    const { rows, shots, total, partial, noisy, seed, label, circuit, chip } = data.sample
+    const { rows, shots, total, partial, noisy, method, seed, label, circuit, chip, local } = data.sample
     const title = chip ? tr('Emulated chip · ', '芯片仿真 · ') + chip.name
       : noisy ? tr('Noisy sampling', '噪声采样') : tr('Measurement distribution', '测量分布')
     select('h1').textContent = label || circuit || title
     select('#info').textContent = [label || circuit ? title : null,
+      local ? tr('Local run', '本机运行') + (local.version ? ' · QuSpect ' + local.version : '') : null,
+      local && noisy && method ? method : null,
       chip?.day ? tr('Calibrated ', '校准于 ') + chip.day : null,
       chip?.changed ? tr('Not as calibrated', '非校准状态') + (chip.scale !== 1 ? tr(' · noise ×', ' · 噪声 ×') + chip.scale : '')
         + chip.overrides.map(([key, n]) => ' · ' + key + ' ' + n).join('') : null,

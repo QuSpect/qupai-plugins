@@ -3,20 +3,21 @@ name: max-cut
 description: Encode and verify weighted graph bipartitions, including balanced cuts and ties.
 ---
 
-通过当前客户端提供的 QuSpect 工具执行操作。下文使用工具短名。用户同时要画图和采样时，
-对同一条线路先调用 `render_circuit_svg`，再调用 `run_sampling`，先展示结果再简要解读。
-未登录时，引导用户在客户端指定的入口完成 QuPai 授权，不要在对话中索取或读取密钥、密码或授权码。
+**默认在本机运行，是否登录 QuPai 都一样。** 按 `sandbox-sdk` 写一个 QuSpect 脚本，运行后用 `show_result` 展示线路图和计数，
+再简要解读。本机能算的不送到 QuPai，也不为此要求登录。`solve_qubo`、`solve_ising` 的本机写法在 sandbox-sdk 的 `references/local-tools.md`。
+下文的线上工具（用短名）只在本机不能运行 QuSpect，或用户要求用 QuPai 时使用；输入格式两边相同。看真实芯片的噪声或上真机，
+读 quspect-api 和 real-chips。不要在对话中索取或读取密钥、密码或授权码。
 引用文件的相对路径从本技能所在的目录起算。
 
 # 最大割(Max-Cut)→ solve_qubo / solve_ising
 
-工具只做一件事:最小化 `x^T Q x`(solve_qubo,x∈{0,1})或 `h·s + Σ J_ij s_i s_j`
+求解只做一件事:最小化 `x^T Q x`(solve_qubo,x∈{0,1})或 `h·s + Σ J_ij s_i s_j`
 (solve_ising,s∈±1)。建模、约束折算、结果验证全部由你手工完成。
 
 ## 规模红线
 
-- 顶点数 ≤ 64(solve_qubo 矩阵至多 64 行;solve_ising 同上限)。
-- 超过 64 个顶点:直接告知用户不支持,不要截断图硬算。
+- 线上工具:顶点数 ≤ 64(solve_qubo 矩阵至多 64 行;solve_ising 同上限)。
+- 超过 64 个顶点:在本机算,不要截断图。没有精确基线时,说明结果是启发式的,不宣称最优。
 
 ## 输入规范化(建模前必做)
 
@@ -108,6 +109,6 @@ matrix = [[-2, 2, 2],
 ## 适用边界
 
 - 只适用两路分割;多路分割需要每顶点多个比特的独热编码,变量数 = n×组数,
-  同样受 64 上限约束。
+  线上同样受 64 上限约束。
 - 稀疏图也会被展成稠密矩阵,这是工具形态决定的,正常。
 - best_energy 是硬件层能量,只用于诊断;向用户报告一律用重算的业务割值。

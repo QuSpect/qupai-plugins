@@ -6,6 +6,7 @@ const kindForTool = new Map([
   ['mcp__quspect__run_sampling', 'ideal'],
   ['mcp__quspect__run_noisy_sampling', 'noisy'],
   ['mcp__quspect__emulate_on_device', 'emulated'],
+  ['mcp__quspect__show_result', 'local'],
 ])
 
 // What a run on a real processor would repeat: the circuit as code, with its shots, seed and bound parameters.
@@ -29,16 +30,19 @@ export function sourceRun(mode, raw) {
   return run
 }
 
-function asFigure(mode, data) {
-  if (!mode || data.message?.isError !== false) return null
-  if (mode === 'circuit') {
+// The figures of one result: one for a hosted tool, and the diagram, the counts or both for a local run.
+function asFigures(mode, data) {
+  if (!mode || data.message?.isError !== false) return []
+  if (mode === 'circuit' || mode === 'local') {
     const meta = data.meta?.quspect
-    if (meta?.version !== 1 || meta.kind !== 'circuit') return null
+    if (meta?.version !== 1 || meta.kind !== mode) return []
     const files = circuitFiles(meta.files)
-    return files ? { kind: mode, files } : null
+    const sample = mode === 'local' ? sampleData(meta.counts, mode) : null
+    return [files && { kind: 'circuit', files }, sample].filter(Boolean)
   }
   const part = data.message.content?.[0]
-  return part?.type === 'text' ? sampleData(part.text, mode) : null
+  const sample = part?.type === 'text' ? sampleData(part.text, mode) : null
+  return sample ? [sample] : []
 }
 
 // A single chat node begins at the first successful QuSpect result of each
@@ -67,12 +71,14 @@ export const figureEvents = {
     }
     const id = String(data.message?.source?.callId)
     const call = state.calls.get(id)
-    if (!call || state.figures.some(f => f.id === id)) return state
-    const figure = asFigure(call.mode, data)
-    if (!figure) return state
+    if (!call || state.figures.some(f => f.call === id)) return state
+    const made = asFigures(call.mode, data)
+    if (!made.length) return state
     // A run from here is compiled by QuPai's device service, which takes six qubits: a wider sampling has no button.
-    const run = figure.kind === 'counts' && !figure.partial && call.run && !(figure.qubits > 6) ? { run: call.run } : {}
-    const figures = [...state.figures, { ...figure, ...run, id, seq: call.seq }].sort((a,b) => a.seq - b.seq)
+    const figures = [...state.figures, ...made.map((figure, i) => {
+      const run = figure.kind === 'counts' && !figure.partial && call.run && !(figure.qubits > 6) ? { run: call.run } : {}
+      return { ...figure, ...run, id: i ? id + ':' + i : id, call: id, seq: call.seq }
+    })].sort((a,b) => a.seq - b.seq)
     return { ...state, figures, anchorSeq: state.anchorSeq ?? event.seq }
   },
   buildViewNode({ key, id, start, state }) {

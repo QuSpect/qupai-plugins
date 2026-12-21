@@ -231,8 +231,10 @@ export function registerFigures(ctx, React, css) {
     const name = 'sampling-' + number
     const chip = data.chip
     const facts = [
+      data.local ? t('Local run', '本机运行') + (data.local.version ? ' · QuSpect ' + data.local.version : '') : null,
       chip ? t('Emulated chip · ', '芯片仿真 · ') + chip.name
-        : data.noisy ? t('Noisy simulation', '含噪模拟') + (data.method ? ' · ' + data.method : '') : t('Ideal simulation','理想模拟'),
+        : data.noisy ? t('Noisy simulation', '含噪模拟') + (data.method ? ' · ' + data.method : '')
+          : data.local ? null : t('Ideal simulation','理想模拟'),
       chip?.day ? t('Calibrated ', '校准于 ') + chip.day : null,
       chip?.changed ? t('Not as calibrated', '非校准状态')
         + (chip.scale !== 1 ? t(' · noise ×', ' · 噪声 ×') + chip.scale : '')

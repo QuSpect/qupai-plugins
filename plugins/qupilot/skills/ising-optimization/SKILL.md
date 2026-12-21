@@ -3,16 +3,18 @@ name: ising-optimization
 description: Build and verify QUBO and Ising models, constraints, penalties and feasible solutions.
 ---
 
-通过当前客户端提供的 QuSpect 工具执行操作。下文使用工具短名。用户同时要画图和采样时，
-对同一条线路先调用 `render_circuit_svg`，再调用 `run_sampling`，先展示结果再简要解读。
-未登录时，引导用户在客户端指定的入口完成 QuPai 授权，不要在对话中索取或读取密钥、密码或授权码。
+**默认在本机运行，是否登录 QuPai 都一样。** 按 `sandbox-sdk` 写一个 QuSpect 脚本，运行后用 `show_result` 展示线路图和计数，
+再简要解读。本机能算的不送到 QuPai，也不为此要求登录。`solve_qubo`、`solve_ising` 的本机写法在 sandbox-sdk 的 `references/local-tools.md`。
+下文的线上工具（用短名）只在本机不能运行 QuSpect，或用户要求用 QuPai 时使用；输入格式两边相同。看真实芯片的噪声或上真机，
+读 quspect-api 和 real-chips。不要在对话中索取或读取密钥、密码或授权码。
 引用文件的相对路径从本技能所在的目录起算。
 
-# QUBO / Ising 组合优化(solve_qubo / solve_ising 工具)
+# QUBO / Ising 组合优化(solve_qubo / solve_ising)
 
-两个工具都调 QuSpect 的 native 模拟退火求解器,**始终最小化**目标。你负责把业务
-问题编码成矩阵/系数;退火和比特串返回由工具完成。用户只要建模或公式时,交付模型与
-所需输入即可。需要退火求解时用工具;独立枚举、原始目标回算和代数验证可在本地环境进行。
+两者都调 QuSpect 的 native 模拟退火求解器,**始终最小化**目标。你负责把业务
+问题编码成矩阵/系数;退火和比特串由求解器完成。用户只要建模或公式时,交付模型与
+所需输入即可。求解、独立枚举、原始目标回算和代数验证都在同一个本机脚本里做。下文的 64 变量上限、返回字段和
+实测次数说的是线上工具;本机函数返回 (目标值, 比特, 次数) 列表,没有这个上限,退火温度表也不同。
 每次新增调用应对应明确的求解请求或待验证差异,不要为了展示过程重复已有计算。
 
 ## 场景配方
@@ -31,7 +33,7 @@ description: Build and verify QUBO and Ising models, constraints, penalties and 
 | 把独立任务分到机器,最小化分配成本或负载集中度 | `task-scheduling.md` | 不是车间调度(工序先后、开始时间) |
 | 等权选 K 个资产或项目的均值方差优化;数据或风险偏好未给时保留符号 | `portfolio-selection.md` | 至多 64 个候选 |
 
-## 选哪个工具
+## 选哪种形式
 
 - **solve_qubo**:变量是 0/1 比特,目标能写成 `E(x) = x^T Q x`。多数业务建模
   (选/不选、放/不放)从这里进。

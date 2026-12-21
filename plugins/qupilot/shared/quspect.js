@@ -46,9 +46,15 @@ const descriptions = {
   solve_ising: 'Minimize a logical Ising model by simulated annealing. Provide fields and couplings. Verify feasible candidates against the original objective.',
 }
 
+// What this machine cannot do for itself. Every other tool has an equal in the open SDK, so a client that can
+// run code leaves it alone, and QuPai's machines stay free for the people who need them.
+const onlyHosted = new Set(['list_device_emulators', 'emulate_on_device'])
+const fallback = 'For when QuSpect cannot run on this machine or the user asks for QuPai. '
+
 function description(tool) {
-  if (Object.hasOwn(descriptions, tool.name)) return descriptions[tool.name]
-  return (tool.description || tool.name).replace(/\s+/g, ' ').trim()
+  const text = Object.hasOwn(descriptions, tool.name) ? descriptions[tool.name]
+    : (tool.description || tool.name).replace(/\s+/g, ' ').trim()
+  return onlyHosted.has(tool.name) ? text : fallback + text
 }
 
 function reviewedTool(tool, call) {

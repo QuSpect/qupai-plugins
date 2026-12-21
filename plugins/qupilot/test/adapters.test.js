@@ -93,7 +93,7 @@ for (const host of [codex, claude]) {
     assert.equal(client.getServerVersion().version, manifest.version)
     assert.ok(client.getInstructions().includes('login ' + host.id))
     const { tools } = await client.listTools({})
-    assert.deepEqual(tools.map(tool => tool.name), ['qupilot_status'])
+    assert.deepEqual(tools.map(tool => tool.name), ['qupilot_status', 'show_result'])
     const result = await client.callTool({ name: 'run_sampling', arguments: {} })
     assert.equal(result.isError, true)
     assert.ok(result.content[0].text.includes('login ' + host.id))

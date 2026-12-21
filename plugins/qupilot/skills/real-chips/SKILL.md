@@ -12,7 +12,7 @@ description: Run a circuit on LogicQubit's real superconducting chips through Qu
 
 ## 先仿真，再上真机
 
-1. 用 `run_sampling` 得到理想 counts。
+1. 在本机用 QuSpect 得到理想 counts（`sandbox-sdk`）。用户要用「真机执行」按钮时改用 `run_sampling`，按钮只跟着它出现。
 2. 芯片在 `list_device_emulators` 里时，用 `emulate_on_device` 在这台芯片的仿真上跑同一条线路，看
    `estimated_fidelity` 和噪声下的分布，告诉用户真机大概会得到什么。想知道损失主要来自哪种误差，或外推能挽回
    多少，按 quspect-api 的 `references/chip-noise-study.md` 做假设实验和噪声序列。

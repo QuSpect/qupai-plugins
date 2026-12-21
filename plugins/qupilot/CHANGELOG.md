@@ -2,6 +2,23 @@
 
 All notable changes to QuPilot (`@quspect/qupilot`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Added
+
+- A `show_result` tool shows a run made on this machine as the same circuit and measurement cards in DeepSeek Harness, and the same preview pages in Codex and Claude Code, as a hosted run. The script saves its diagram as SVG and its counts as JSON, and the tool reads those files. It works signed out and makes no request to QuPai. The card says **Local run** with the version of QuSpect. A file that names a chip or a device is refused: the card is for simulations on this machine.
+- The `sandbox-sdk` skill has the local form of every hosted tool in one table, with functions for VQE, QUBO, Ising and the total variation distance.
+
+### Changed
+
+- QuPilot runs on this machine first, signed in or not. Before, a sign-in moved every drawing, simulation and optimization to QuPai's tools. The model now turns to them to emulate a real chip, to prepare a run on a real processor, when this machine cannot do the calculation, or when the user asks for QuPai.
+- The other skills begin the same way. Four of them told the model to ask for a sign-in first, which contradicted `quspect-api`.
+- A Max-Cut problem of more than 64 vertices runs on this machine instead of being refused.
+
+### Fixed
+
+- The simulation notes said that the SDK has no `rzz`, `rxx` and `ryy` gates. QuSpect 0.6.4 has them.
+
 ## 0.1.14 (2026-12-21)
 
 ### Added

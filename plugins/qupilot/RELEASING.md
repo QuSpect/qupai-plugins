@@ -14,7 +14,7 @@ tar -tzf quspect-qupilot-0.1.14.tgz
 shasum -a 256 quspect-qupilot-0.1.14.tgz
 ```
 
-The build creates `client.js` for DSH, `dist/qupilot-mcp.cjs` for the other two clients and `dist/THIRD-PARTY-NOTICES.txt` for bundled dependencies. Verify the CLI, three adapters, shared modules, DSH metadata, detail page and icon, prompts, seven skills, 74 algorithm notes, documentation, license and notices. Exclude private server or SDK implementations, credentials, machine paths, test output and development dependencies.
+The build creates `client.js` for DSH, `dist/qupilot-mcp.cjs` for the other two clients and `dist/THIRD-PARTY-NOTICES.txt` for bundled dependencies. Verify the CLI, three adapters, shared modules, DSH metadata, detail page and icon, prompts, eight skills, 74 algorithm notes, documentation, license and notices. Exclude private server or SDK implementations, credentials, machine paths, test output and development dependencies.
 
 ## 2. Test the exact archive
 
@@ -31,8 +31,8 @@ claude plugin details qupilot
 claude plugin validate "$HOME/.qupilot/marketplaces/claude/plugins/qupilot" --json
 ```
 
-- Verify exactly one `qupilot` and `qupilot-skills` in DSH. Both native plugins should be enabled under `qupilot@quspect-local` with seven skills and one `quspect` MCP server. Check a repeat install and a restart without the npx cache.
-- Check the signed-out state: ask for a Bell circuit with 1,024 shots and confirm a local QuSpect run with no request to QuPai. Then check `QUPAI_API_KEY`, browser approval with the matching client label and tool discovery. Use the DSH panel or run `npx --yes --package="$archive" qupilot login codex` and repeat for `claude`. Inspect `status` without copying keys or approval codes into chat or logs.
+- Verify exactly one `qupilot` and `qupilot-skills` in DSH. Both native plugins should be enabled under `qupilot@quspect-local` with eight skills and one `quspect` MCP server. Check a repeat install and a restart without the npx cache.
+- Check the signed-out state: ask for a Bell circuit with 1,024 shots and confirm a local QuSpect run with no request to QuPai, shown by `show_result` as cards in DSH and as preview pages in the other two clients. Repeat it signed in: the run stays local. Then check `QUPAI_API_KEY`, browser approval with the matching client label and tool discovery. Use the DSH panel or run `npx --yes --package="$archive" qupilot login codex` and repeat for `claude`. Inspect `status` without copying keys or approval codes into chat or logs.
 - Run the Bell and Bell-plus-X examples from [README.md](README.md) in each client. DSH should show cards above the final text on initial display and replay. Open the two native previews offline. Verify counts, frequency denominator, error bars, zoom and exports.
 - Disconnect one client. Confirm that further calls require sign-in there and that other sessions remain connected. Revoke test keys through QuPai when done.
 - Test the DSH migration separately with an old local preview and its archive. Keep the original archive available for rollback.

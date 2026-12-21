@@ -9,7 +9,8 @@ export const loginHelp = target => 'Sign in with QuPai in your own terminal: ' +
   + '. Then refresh the plugin or start a new session. Never share a key or code in chat.'
 // Signed out is a working state: QuSpect runs on the user's machine without QuPai.
 export const signedOutHelp = target => 'QuPai is not connected, so the hosted QuSpect tools are unavailable. '
-  + 'Continue locally: read the sandbox-sdk skill and run QuSpect on this machine. For the hosted tools: '
+  + 'Continue locally: read the sandbox-sdk skill, run QuSpect on this machine and draw its files with show_result. '
+  + 'Only emulating a real chip, running on one, or a machine that cannot run QuSpect needs QuPai: '
   + loginHelp(target)
 
 export function safeReason(error, target) {

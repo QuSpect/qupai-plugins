@@ -3,15 +3,17 @@ name: variational
 description: VQE, QAOA, parameterized circuits, Pauli Hamiltonians, molecular energies and gradient checks.
 ---
 
-通过当前客户端提供的 QuSpect 工具执行操作。下文使用工具短名。用户同时要画图和采样时，
-对同一条线路先调用 `render_circuit_svg`，再调用 `run_sampling`，先展示结果再简要解读。
-未登录时，引导用户在客户端指定的入口完成 QuPai 授权，不要在对话中索取或读取密钥、密码或授权码。
+**默认在本机运行，是否登录 QuPai 都一样。** 按 `sandbox-sdk` 写一个 QuSpect 脚本，运行后用 `show_result` 展示线路图和计数，
+再简要解读。本机能算的不送到 QuPai，也不为此要求登录。`vqe_optimize` 的本机写法是 sandbox-sdk 的 `references/local-tools.md` 里的 `vqe`。
+下文的线上工具（用短名）只在本机不能运行 QuSpect，或用户要求用 QuPai 时使用；输入格式两边相同。看真实芯片的噪声或上真机，
+读 quspect-api 和 real-chips。不要在对话中索取或读取密钥、密码或授权码。
 引用文件的相对路径从本技能所在的目录起算。
 
 # 变分量子算法(VQE / QAOA)
 
-线上变分工具最多 23 个量子比特，每次调用 35 秒。计算分子能量先读 `references/chemistry.md` 并检查依赖。
-需要更大的系统或自定义循环时，加载 sandbox-sdk。
+计算分子能量先读 `references/chemistry.md` 并检查依赖。
+
+线上工具最多 23 个量子比特，每次调用 35 秒：
 
 - `vqe_optimize(ansatz_code, hamiltonian, initial_params?, maxiter=200)`
   → 返回 `min_energy`(最低能量)、`optimal_parameters`、`parameter_order`(参数顺序,与列表形

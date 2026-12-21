@@ -1,17 +1,16 @@
 ---
 name: sandbox-sdk
-description: Run QuSpect on this machine with no QuPai sign-in. Install, simulate, draw, and custom or larger simulations.
+description: Run QuSpect on this machine, the default for every calculation. Install, simulate, draw and show results, with no QuPai sign-in.
 ---
 
 # 本地 QuSpect SDK
 
 QuSpect 是开源 SDK（PyPI 上的 `quspect`，Apache-2.0）。在本机运行不需要 QuPai 账号、登录或密钥。
-以下两种情况用本技能：没有登录 QuPai，或计算超出线上工具的范围。
+**默认用本技能：无论是否登录 QuPai，本机能算的都在本机算。**
 
-## 未登录或离线：在本机运行
+## 在本机运行
 
 需要 Python 3.10 或更高版本。把线路写成一个脚本，在用户的工作目录里运行，报告脚本的真实输出。
-不要因为没有登录就停下来，也不要在本机能算的时候要求用户登录。
 
 安装并运行，二选一：
 
@@ -20,29 +19,58 @@ uv run --with quspect==0.6.4 python bell.py        # 有 uv 时：不改动当�
 python3 -m pip install quspect==0.6.4 && python3 bell.py   # 没有 uv 时：建议先建虚拟环境
 ```
 
-最小例子，一个脚本同时给出计数、线路图和分布图：
+最小例子，一个脚本保存线路图和计数：
 
 ```python
+import json
+from importlib.metadata import version
+
 from quspect import QuantumCircuit
 from quspect.simulation import Simulator
-from quspect.visualization import display_sampling, draw_svg_circuit
+from quspect.visualization import draw_svg_circuit
 
+SHOTS, SEED = 1024, 7
 qc = QuantumCircuit(name="bell").h(0).cx(0, 1).measure_all()
-result = Simulator(seed=7).run(qc, shots=1024)
+result = Simulator(seed=SEED).run(qc, shots=SHOTS)
 print(result.counts, result.num_shots)  # {'00': 527, '11': 497} 1024
+
 draw_svg_circuit(qc).to_file("bell.svg")
-display_sampling(result).to_file("bell-counts.svg")
+with open("bell-counts.json", "w") as f:
+    json.dump({"counts": result.counts, "shots": result.num_shots, "seed": SEED, "circuit": qc.name,
+               "num_qubits": qc.num_qubits, "quspect": version("quspect")}, f)
 ```
 
-- 安装失败或没有 Python 时，如实说明，不要编造结果。此时登录 QuPai 使用线上工具是另一条路。
+运行后调用一次 `show_result`，客户端会画出线路图和测量分布：
+
+```
+show_result(circuit="bell.svg", counts="bell-counts.json", source="bell.py")
+```
+
+- `show_result` 只读取这些文件，不需要登录，不向 QuPai 发送任何内容，也不做计算。线路图和计数可以只给一个。
+- 计数文件可加 `label`（图的标题）、`parameters`（绑定的参数）、`noise`（噪声模型的简称，含噪模拟时必须写）。
+- 不同结果超过 4096 种时，只保存最高频的 4096 种，并加 `"truncated": true`；`shots` 仍写实际次数。
+- 客户端没有 `show_result` 时，另存 `display_sampling(result).to_file("bell-counts.svg")`，给出文件路径。
+- 不要用它展示真机结果；真机结果用文字报告。
 - 本机写线路用完整 SDK，不受线上工具 `code` 的受限语法约束；差别见 `references/simulate.md`。
-- 结果标注为本地运行，并给出 quspect 版本、shots 和随机种子。
+- 结果标注为本机运行，并给出 quspect 版本、shots 和随机种子。
 
-## 超出线上范围的计算
+线上工具在本机的写法（VQE、QUBO、QFT、导出等）见 `references/local-tools.md`。
 
-线上采样最多 20 个量子比特、变分工具 23 个，每次调用 35 秒。更大或更久的计算先确认本地 Python、内存和依赖。
-示例使用 `quspect==0.6.4`。对照当前环境检查版本和耗时，先跑小例子。
-只运行本地计算，不连接硬件。报告环境、输入、参数、种子、结果和校验，并标注本地来源。
+## 什么时候用 QuPai
+
+本机做不到的事才用 QuPai 的线上工具：
+
+- **真机仿真**：按芯片公布的校准数据模拟噪声，用 `list_device_emulators` 和 `emulate_on_device`，见 quspect-api 技能。
+- **真机运行**：见 real-chips 技能。
+- **本机不能算**：客户端不能运行代码、没有 Python、装不上 QuSpect，或内存不够。线上采样最多 20 个量子比特、变分工具
+  23 个，每次调用 35 秒，所以更大的计算仍在本机做。
+- 用户明确要求用 QuPai。
+
+线上工具未连接时，说明登录后能多做什么，请用户在客户端指定的入口登录。安装失败时如实说明，不要编造结果。
+
+## 更深入的本机计算
+
+示例使用 `quspect==0.6.4`。大的计算先跑小例子，确认内存和耗时。
 
 - 模拟、噪声、测量和比特序见 `references/simulate.md`。
 - 编译和设备拓扑映射见 `references/compile.md`。

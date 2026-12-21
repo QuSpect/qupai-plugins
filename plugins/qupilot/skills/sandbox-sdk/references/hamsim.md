@@ -1,16 +1,15 @@
 # 本地环境中的哈密顿量模拟(quspect.hamsim)
 
 用 `quspect.hamsim.compile_evolution` 把 exp(−iHt) 编成目标拓扑与门集上的线路,做时间扫描、步数与误差
-研究、和 qiskit 对比。单次、规模小的编译走 `compile_hamiltonian_evolution` 工具;本文只讲工具固定选项
-做不到的部分。本地环境只做本地编译与模拟。
+研究、和 qiskit 对比。单次、规模小的编译同样在本机做。本地环境只做本地编译与模拟。
 
-## 什么时候离开工具
+## 与线上工具的差别
 
 `compile_hamiltonian_evolution` 的设置是固定的:`block_steps=1`(小公式,即这样编出来不超过 256 个两比特门、512 个旋转的,
 另整体编一次取少的)、网络综合的搜索量比 SDK 默认小、ladder 的 transpile 级别至多 1、
 `term_order_cost="estimate"`、`error_metric` 在 12 比特以内为 `"state"` 否则 `"bound"`,至多 200 步、
 32 比特、512 项,QASM 只在 64 KiB 以内返回。单步的阶梯线路超过 40000 操作、或整条在设备上超过 640000 操作的
-公式它在编译前拒绝;35 秒内网络综合没编完时返回阶梯线路(`compile_path` 写明)。下列情况改为本地计算:
+公式它在编译前拒绝;35 秒内网络综合没编完时返回阶梯线路(`compile_path` 写明)。本机没有这些限制:
 
 - 要更少的双比特门:默认组合(`block_steps=None`、level 2、`term_order_cost="compile"`)更慢但更省,
   6 比特 TFIM 链、t=2、eps=1e-2 实测 order 2 为 221 对 268 个 CZ,order 1 为 1290 对 2520。

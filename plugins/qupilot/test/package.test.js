@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import test from 'node:test'
 import { buildClient } from '../scripts/build-client.mjs'
+import { allowed } from '../shared/quspect.js'
 import pkg from '../package.json' with { type: 'json' }
 
 const root = new URL('../', import.meta.url)
@@ -78,6 +79,20 @@ test('the prompt routes to exactly eight skills with working reference links', (
       assert.ok(text('skills/' + (owner || skill) + '/references/' + file).length > 0)
     }
   }
+})
+
+test('every skill runs on this machine first and never asks for a sign-in to do it', () => {
+  assert.match(text('prompts/qupilot.md'), /^- Run on this machine first/m)
+  for (const skill of ['circuit-recipes', 'ising-optimization', 'max-cut', 'quspect-api', 'variational']) {
+    const content = text('skills/' + skill + '/SKILL.md')
+    assert.match(content, /默认在本机运行，是否登录 QuPai 都一样/, skill)
+    assert.match(content, /`sandbox-sdk`/, skill)
+    assert.match(content, /`show_result`/, skill)
+    assert.doesNotMatch(content, /未登录时，引导用户/, skill)
+  }
+  // Each hosted tool has its local equal in one table, or says that this machine has none.
+  const table = text('skills/sandbox-sdk/references/local-tools.md')
+  for (const name of allowed) assert.ok(table.includes('`' + name + '`'), name)
 })
 
 test('all 74 algorithm references are indexed once', () => {

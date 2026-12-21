@@ -1,7 +1,7 @@
 # 在本地环境中编译和分析线路
 
 用 quspect 0.6.4 的 `transpile()`、SABRE、两比特综合、DAG pass 和 IR 在本地环境编译和分析线路。
-`transpile_circuit` / `optimize_circuit` 的固定选项够用时用工具;这里只写工具做不到的:任意门集与
+线上的 `transpile_circuit` / `optimize_circuit` 只有固定选项。这里写完整的用法:任意门集与
 优化级别、候选比较、一致性检验、与 Qiskit 对照、矩阵综合、自选 pass。
 
 ## 目标与 transpile()
