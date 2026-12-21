@@ -132,7 +132,7 @@ In DeepSeek Harness, signed in to QuPai, a finished ideal sampling has **Run on 
 4. **Confirm.** QuPai sends one task to the vendor on your own account there, follows it, and the card shows the counts beside the simulation with the total variation distance and the classical fidelity. **Stop** asks the vendor to cancel, where the vendor takes that.
 5. **The model reads the result.** While DeepSeek Harness runs, a background job of the conversation follows the task. When it ends, the conversation shows one line saying so and the model compares the counts with the simulation: no message is sent in your name. If the task ended while DeepSeek Harness was not running, the same happens when you next open the conversation. Stopping that background job only stops the following; **Stop** under the answer is what asks the vendor to cancel.
 
-You may leave the page while a task is queued: QuPai follows it and the result is shown under the answer when you return in the same browser. The run is also kept in QuPai as a conversation of your own. What the vendor charges for a task is between you and the vendor. Circuits of up to six qubits, given as QuSpect code.
+You may leave the page while a task is queued: QuPai follows it and the result is shown under the answer when you return in the same browser. The run is also kept in your QuPai account, outside the list of your conversations there. What the vendor charges for a task is between you and the vendor. Circuits of up to six qubits, given as QuSpect code.
 
 ## Limits
 

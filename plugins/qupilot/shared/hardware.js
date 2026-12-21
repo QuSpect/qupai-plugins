@@ -174,7 +174,8 @@ async function turnEnd(secret, turn, signal, limit = 90000) {
 
 // The simulation the page shows, run once more by QuPai in a conversation of the user's own with the same
 // circuit, shots and seed: QuPai keeps it as the result a hardware run is compared with. Nothing is sent to a
-// vendor here.
+// vendor here. The conversation is of the kind QuPai keeps a result action's turns in (action): the user's own
+// lists of conversations there leave it out, since it holds no words of theirs.
 export async function prepare(secret, { provider, run, thread, title }, signal) {
   const { action } = vendor(provider)
   if (!record(run) || typeof run.code !== 'string' || !run.code.trim() || run.code.length > 65536) throw new HardwareError('refused')
@@ -187,7 +188,9 @@ export async function prepare(secret, { provider, run, thread, title }, signal) 
     args.parameters = run.parameters
   }
   if (thread === undefined) {
-    const made = await ask(secret, 'POST', '/v1/threads', { ...product, title: typeof title === 'string' ? title.slice(0, 80) : '' }, signal)
+    const made = await ask(secret, 'POST', '/v1/threads', { ...product, title: typeof title === 'string' ? title.slice(0, 80) : '', kind: 'action' }, signal)
+    // A QuPai that does not take a source from a plugin yet does not know the kind, and makes no conversation.
+    if (made.status === 400) throw new HardwareError('unsupported')
     if (made.status !== 201 && made.status !== 200) throw refusal(made, secret)
     thread = made.data?.id
   }

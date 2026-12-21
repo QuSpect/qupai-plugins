@@ -187,7 +187,7 @@ test('a run is prepared, previewed, confirmed and followed through the result ac
   ])
   const source = await prepare(key, { provider: 'originq', run: { code: bell, shots: 1024, seed: 7 }, title: 'Hardware run' }, never)
   const request = seen.find(c => c.path.endsWith('/source')).body
-  assert.deepEqual(seen[0].body, { product_id: 'qupilot', agent_id: 'pilot', title: 'Hardware run' })
+  assert.deepEqual(seen[0].body, { product_id: 'qupilot', agent_id: 'pilot', title: 'Hardware run', kind: 'action' })
   assert.deepEqual({ ...request, request_id: '' }, { action_id: 'hardware-verification-originq', tool: 'quspect.run_sampling',
     arguments: { code: bell, shots: 1024, seed: 7 }, request_id: '' })
   assert.deepEqual(source, { thread: ids.thread, turn: ids.turn, call: 'source-' + request.request_id })
@@ -227,6 +227,11 @@ test('a source is refused before QuPai is asked, and an older QuPai is named as 
   assert.equal(seen.length, 0)
   await assert.rejects(prepare(key, { provider: 'originq', run: { code: bell } }, never), refused('unsupported'))
   assert.equal(seen.length, 2)
+  t.mock.restoreAll()
+  // An older QuPai refuses the conversation's kind, and no conversation is left there.
+  const older = qupai(t, [['POST', '/v1/threads', [400, { type: 'urn:qupai:problem:invalid-request', detail: 'invalid JSON body: unknown field "kind"' }]]])
+  await assert.rejects(prepare(key, { provider: 'originq', run: { code: bell } }, never), refused('unsupported'))
+  assert.equal(older.length, 1)
   t.mock.restoreAll()
   qupai(t, [
     ['POST', `/v1/threads/${ids.thread}/tool-actions/source`, [202, { id: ids.turn }]],
