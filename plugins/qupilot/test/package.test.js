@@ -55,7 +55,12 @@ test('the bundled client builds deterministically without browser-side modules o
   assert.ok(client.includes("id: '" + pkg.name + "'"))
   assert.match(client, /conversation\.chat\.node/)
   assert.match(client, /api\/qupilot\/account/)
-  assert.doesNotMatch(client, /conversation\.chat\.turnTail|dangerouslySetInnerHTML|innerHTML|eval\(|new Function/)
+  assert.doesNotMatch(client, /dangerouslySetInnerHTML|innerHTML|eval\(|new Function/)
+  // Results are drawn where they were produced (the chat node). The place under a finished answer holds one entry
+  // only: the Run on hardware button with its run.
+  assert.equal(client.match(/name: 'conversation\.chat\.turnTail'/g)?.length, 1)
+  assert.match(client, /name: 'conversation\.chat\.turnTail', id: '@quspect\/qupilot\/hardware',\n\s*\}, HardwareTail\)/)
+  assert.match(client, /name: 'conversation\.chat\.node', key: figureEvents\.kind,\n\s*\}, Figures\)/)
   assert.doesNotMatch(client, /^(?:import|export) |\/v1\/me|Bearer |process\.env/m)
   assert.deepEqual([...client.matchAll(/require\('([^']+)'\)/g)].map(m => m[1]), ['react'])
 })

@@ -122,9 +122,21 @@ The preview pages offer zoom, counts, empirical frequencies, a log scale, error 
 
 If only `qupilot_status` is listed in Codex or Claude Code, QuPai is not connected and local runs still work. For the hosted tools, check the connection in the terminal, then reload the plugin or start a new session.
 
+## Run on hardware
+
+In DeepSeek Harness, signed in to QuPai, a finished ideal sampling has **Run on hardware** under the answer. The model cannot press it, and no tool starts a hardware job.
+
+1. **Choose a vendor.** The list is the vendors your QuPai organization offers, each with whether your key is saved.
+2. **Enter your own API key**, once for each vendor. QuPilot provides no key. The card links to the page where the vendor issues one. The key is encrypted in your browser before it is sent, QuPai stores it encrypted, and only its last 4 characters are shown again.
+3. **Choose a device and the shots**, then **Preview compilation**. QuPai compiles the circuit for that device and shows the physical qubits it would use. Nothing is sent yet.
+4. **Confirm.** QuPai sends one task to the vendor on your own account there, follows it, and the card shows the counts beside the simulation with the total variation distance and the classical fidelity. **Stop** asks the vendor to cancel, where the vendor takes that.
+5. **The model reads the result.** While DeepSeek Harness runs, a background job of the conversation follows the task. When it ends, the conversation shows one line saying so and the model compares the counts with the simulation: no message is sent in your name. If the task ended while DeepSeek Harness was not running, the same happens when you next open the conversation. Stopping that background job only stops the following; **Stop** under the answer is what asks the vendor to cancel.
+
+You may leave the page while a task is queued: QuPai follows it and the result is shown under the answer when you return in the same browser. The run is also kept in your QuPai account, outside the list of your conversations there. What the vendor charges for a task is between you and the vendor. Circuits of up to six qubits, given as QuSpect code.
+
 ## Limits
 
-- The hosted tools are simulation, the device emulator too: it reproduces a real chip's published noise. QuPilot's tools start no hardware job. A run on LogicQubit's real chips is a script on your machine, within a chip session you open in QuPai (the `real-chips` skill).
+- The hosted tools are simulation, the device emulator too: it reproduces a real chip's published noise. QuPilot's tools start no hardware job. A run on a real quantum processor is yours to start: in DeepSeek Harness with [Run on hardware](#run-on-hardware), or on LogicQubit's chips with a script on your machine, within a chip session you open in QuPai (the `real-chips` skill).
 - Hosted sampling supports up to 20 qubits (11 for exact density-matrix noise) and the variational tools up to 23, each call within 35 seconds. Larger or custom simulations run locally with the SDK.
 - QuPilot recognizes 24 reviewed QuSpect tools. Which of them are available depends on the service and on your access.
 
@@ -159,10 +171,10 @@ npm test
 npm pack
 ```
 
-`npm pack` builds `client.js` for DSH and `dist/` for Codex and Claude Code, and writes `quspect-qupilot-0.1.12.tgz`. To try that archive before a release:
+`npm pack` builds `client.js` for DSH and `dist/` for Codex and Claude Code, and writes `quspect-qupilot-0.1.13.tgz`. To try that archive before a release:
 
 ```sh
-archive="$PWD/quspect-qupilot-0.1.12.tgz"
+archive="$PWD/quspect-qupilot-0.1.13.tgz"
 
 # DSH Web, in a clean profile
 dsh plugin --profile web add "$archive"

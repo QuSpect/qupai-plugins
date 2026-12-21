@@ -212,7 +212,7 @@ test('login returns at once, stays human-only and logout cancels the attempt', a
   let definition, flow, controller, deleted, route
   const ctx = {
     on() {}, effect(setup) { setup() }, tools: { register() {} },
-    connection: { fetch: { register(definition) { route = definition } } },
+    connection: { fetch: { register(definition) { if (definition.path.endsWith('/account')) route = definition } } },
     commands: { register(command) { definition = command } },
     credentials: {
       readRecord: () => undefined,
@@ -386,7 +386,7 @@ test('the panel offers SSO and opens its link; the conversation never shows the 
   let definition, flow, controller, route
   apply({
     on() {}, effect(setup) { setup() }, tools: { register() {} },
-    connection: { fetch: { register(value) { route = value } } },
+    connection: { fetch: { register(value) { if (value.path.endsWith('/account')) route = value } } },
     commands: { register(command) { definition = command } },
     credentials: { readRecord: () => undefined, async deleteRecord() {} },
     authorization: {

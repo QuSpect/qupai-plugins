@@ -7,6 +7,27 @@ const kindForTool = new Map([
   ['mcp__quspect__run_noisy_sampling', 'noisy'],
 ])
 
+// What a run on a real processor would repeat: the circuit as code, with its shots, seed and bound parameters.
+// Only an ideal sampling of code is such a source. Anything else, or a call too large to carry, has no button.
+export function sourceRun(mode, raw) {
+  if (mode !== 'ideal') return
+  let args = raw
+  if (typeof raw === 'string') {
+    if (raw.length > 98304) return
+    try { args = JSON.parse(raw) } catch { return }
+  }
+  if (!args || typeof args !== 'object' || typeof args.code !== 'string' || !args.code.trim() || args.code.length > 65536 || args.qasm != null) return
+  const run = { code: args.code }
+  if (args.shots != null) { if (!Number.isSafeInteger(args.shots) || args.shots < 1) return; run.shots = args.shots }
+  if (args.seed != null) { if (!Number.isSafeInteger(args.seed) || args.seed < 0) return; run.seed = args.seed }
+  if (args.parameters != null) {
+    const items = typeof args.parameters === 'object' && !Array.isArray(args.parameters) ? Object.entries(args.parameters) : null
+    if (!items || items.length > 1024 || !items.every(([, value]) => Number.isFinite(value))) return
+    if (items.length) run.parameters = args.parameters
+  }
+  return run
+}
+
 function asFigure(mode, data) {
   if (!mode || data.message?.isError !== false) return null
   if (mode === 'circuit') {
@@ -39,7 +60,8 @@ export const figureEvents = {
     if (data.turn !== state.turn) return state
     if (event.type === 'tool/call') {
       const calls = new Map(state.calls)
-      calls.set(String(data.callId), { mode: kindForTool.get(data.name), seq: event.seq })
+      const mode = kindForTool.get(data.name)
+      calls.set(String(data.callId), { mode, seq: event.seq, run: sourceRun(mode, data.arguments) })
       return { ...state, calls }
     }
     const id = String(data.message?.source?.callId)
@@ -47,7 +69,9 @@ export const figureEvents = {
     if (!call || state.figures.some(f => f.id === id)) return state
     const figure = asFigure(call.mode, data)
     if (!figure) return state
-    const figures = [...state.figures, { ...figure, id, seq: call.seq }].sort((a,b) => a.seq - b.seq)
+    // A run from here is compiled by QuPai's device service, which takes six qubits: a wider sampling has no button.
+    const run = figure.kind === 'counts' && !figure.partial && call.run && !(figure.qubits > 6) ? { run: call.run } : {}
+    const figures = [...state.figures, { ...figure, ...run, id, seq: call.seq }].sort((a,b) => a.seq - b.seq)
     return { ...state, figures, anchorSeq: state.anchorSeq ?? event.seq }
   },
   buildViewNode({ key, id, start, state }) {

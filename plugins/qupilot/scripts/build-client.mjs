@@ -10,8 +10,8 @@ const orbit = 'data:image/svg+xml;base64,' + Buffer.from(read('icon.svg')).toStr
 
 function moduleBody(file) {
   const body = read(file)
-    .replace(/^import \{ [^\n]+ \} from '(?:\.\.\/\.\.\/\.\.\/shared\/(?:figure-data|sampling|distribution)|\.\/figures)\.js'\n/gm, '')
-    .replace(/^export (?=function |const )/gm, '')
+    .replace(/^import \{ [^\n]+ \} from '(?:\.\.\/\.\.\/\.\.\/shared\/(?:figure-data|sampling|distribution|seal)|\.\/(?:figures|hardware-view))\.js'\n/gm, '')
+    .replace(/^export (?=async function |function |const )/gm, '')
   if (/^(?:import|export) /m.test(body)) throw new Error('Unhandled browser module declaration in ' + file)
   return body
 }
@@ -23,8 +23,8 @@ function inject(template, marker, value) {
 }
 
 export function buildClient() {
-  const parts = ['shared/figure-data.js', 'shared/sampling.js', 'shared/distribution.js',
-    'adapters/dsh/web/figures.js', 'adapters/dsh/web/figure-view.js']
+  const parts = ['shared/figure-data.js', 'shared/sampling.js', 'shared/distribution.js', 'shared/seal.js',
+    'adapters/dsh/web/figures.js', 'adapters/dsh/web/hardware-view.js', 'adapters/dsh/web/figure-view.js']
   const figures = parts.map(moduleBody).join('\n') + '\nconst figureStyles = ' + JSON.stringify(read('adapters/dsh/web/figures.css'))
   const account = 'const accountStyles = ' + JSON.stringify(read('adapters/dsh/web/account.css')) + '\nconst orbit = ' + JSON.stringify(orbit)
   const template = inject(read('adapters/dsh/web/client.js'), '/* quspect:figures */', figures)

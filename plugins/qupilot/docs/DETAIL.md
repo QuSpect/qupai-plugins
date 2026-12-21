@@ -19,7 +19,7 @@
 
 - **Signed out.** The model writes QuSpect code and runs the open-source SDK on this machine, which needs Python 3.10 or later. Nothing is sent to QuPai.
 - **Signed in.** 24 hosted QuSpect tools are added, and results appear as circuit and measurement cards in the conversation. Hosted sampling handles up to 20 qubits and the variational tools 23. A device emulator runs a circuit with a real chip's published noise (LogicQubit's QZ01 first). Larger circuits run locally.
-- **Real chips.** QuPilot's tools only simulate. To run on LogicQubit's chips, open a chip session for one of your keys in QuPai; a script on this machine then sends the job there.
+- **Real chips.** QuPilot's tools only simulate. In DSH Web, signed in, a finished ideal sampling has **Run on hardware** under the answer: choose a vendor, enter your own API key for it, choose a device and confirm the compiled run (circuits of up to six qubits). To run on LogicQubit's chips from a script, open a chip session for one of your keys in QuPai; a script on this machine then sends the job there.
 
 ## Sign in
 

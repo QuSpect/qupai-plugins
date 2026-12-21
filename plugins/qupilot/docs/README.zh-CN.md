@@ -122,9 +122,21 @@ QuPilot 把基于 [QuSpect](https://pypi.org/project/quspect/) 的量子线路�
 
 <p align="center"><sub>Bell 线路及其 1024 次测量的结果页。</sub></p>
 
+## 真机执行
+
+在 DeepSeek Harness 中登录 QuPai 后，理想采样完成后，回答下方有 **真机执行** 按钮。模型不能点它，也没有任何工具可以提交真机任务。
+
+1. **选择厂商。** 列出你所在的 QuPai 组织开通的厂商，以及各自是否已保存 Key。
+2. **填写你自己的 API Key**，每家厂商只需填一次。QuPilot 不提供 Key，卡片上有厂商发放 Key 的页面链接。密钥在浏览器中加密后才发送，由 QuPai 加密存储，之后只显示末 4 位。
+3. **选择设备和采样次数**，点 **预览编译**。QuPai 把线路编译到这台设备，并显示将使用的物理比特。此时还没有提交任何内容。
+4. **确认。** QuPai 用你自己在该厂商的账号提交一次任务并持续跟踪，在回答下方把真机计数和模拟结果并排显示，给出总变差距离和经典分布保真度。**停止** 会请求厂商取消任务，前提是该厂商支持取消。
+5. **模型分析结果。** DeepSeek Harness 运行期间，对话里有一个后台任务跟踪这次真机任务。任务结束时，对话中出现一行提示，模型随即对照模拟结果分析，不会以你的名义发送消息。如果任务是在 DeepSeek Harness 没有运行时结束的，下次打开这个对话时会同样处理。停止这个后台任务只是不再跟踪；要请厂商取消任务，用回答下方的 **停止**。
+
+任务排队时可以离开页面：QuPai 会继续跟踪，回到同一个浏览器后结果会显示在回答下方。这次任务也会保存在你的 QuPai 账号里，但不出现在 QuPai 的对话列表中。厂商对任务的收费由你和厂商之间结算。线路最多 6 个量子比特，需以 QuSpect 代码给出。
+
 ## 范围
 
-- 线上工具都是模拟，真机仿真也一样：它按芯片公布的噪声计算。QuPilot 的工具不提交真机任务。在 LogicQubit 真机上运行，是本机脚本在你于 QuPai 开启的芯片会话里提交（`real-chips` 技能）。
+- 线上工具都是模拟，真机仿真也一样：它按芯片公布的噪声计算。QuPilot 的工具不提交真机任务。真机任务由你自己发起：在 DeepSeek Harness 中用[真机执行](#真机执行)，或者在 LogicQubit 真机上由本机脚本在你于 QuPai 开启的芯片会话里提交（`real-chips` 技能）。
 - 线上采样最多支持 20 个量子比特(精确密度矩阵噪声 11 个)，变分工具 23 个，每次调用 35 秒。更大的或自定义的模拟用 SDK 在本地运行。
 - QuPilot 适配 24 个经过审查的 QuSpect 工具，实际可用范围由服务和你的权限决定。
 
@@ -159,10 +171,10 @@ npm test
 npm pack
 ```
 
-`npm pack` 生成 DSH 用的 `client.js`、Codex 和 Claude Code 用的 `dist/`，并写出 `quspect-qupilot-0.1.12.tgz`。发版前可以这样试用该安装包：
+`npm pack` 生成 DSH 用的 `client.js`、Codex 和 Claude Code 用的 `dist/`，并写出 `quspect-qupilot-0.1.13.tgz`。发版前可以这样试用该安装包：
 
 ```sh
-archive="$PWD/quspect-qupilot-0.1.12.tgz"
+archive="$PWD/quspect-qupilot-0.1.13.tgz"
 
 # DSH Web，使用干净的配置
 dsh plugin --profile web add "$archive"
