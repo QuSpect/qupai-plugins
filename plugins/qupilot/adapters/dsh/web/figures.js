@@ -5,6 +5,7 @@ const kindForTool = new Map([
   ['mcp__quspect__render_circuit_svg', 'circuit'],
   ['mcp__quspect__run_sampling', 'ideal'],
   ['mcp__quspect__run_noisy_sampling', 'noisy'],
+  ['mcp__quspect__emulate_on_device', 'emulated'],
 ])
 
 // What a run on a real processor would repeat: the circuit as code, with its shots, seed and bound parameters.

@@ -58,6 +58,12 @@ for i in range(3):
 脉冲和 CZ 数、芯片上的时长和 `estimated_fidelity`。线路里不要写噪声信道。结果是仿真，不是真机运行：
 用 `run_sampling` 得到理想 counts，再用 `compare_distributions` 对比，说明噪声的影响并写明校准日期。
 
+要改变芯片的噪声，线路不动，用工具的两个参数（参数表里有时才可用）：`noise_scale` 把芯片的每一项误差乘以这个
+倍数（0 无噪声，1 为校准状态，2 为两倍误差，至多 100）；`calibration_overrides` 给整块芯片的每个比特或耦合器
+换一个假设值，可用 `t1_us`、`t2_us`、`single_qubit_fidelity`、`cz_fidelity`、`readout_fidelity_0`、
+`readout_fidelity_1`。先换值，再乘倍数；布局仍按公布的校准。这样的结果 `as_calibrated` 为 false，不是芯片校准
+状态下的结果，报告时写明改了什么。找主要误差来源或做零噪声外推时，读 `references/chip-noise-study.md`。
+
 ## 线上服务的范围
 
 线上采样至多 20 个量子比特(噪声采样 `montecarlo` 20 个、`density` 11 个),变分求解至多 23 个,每次调用至多 35 秒。

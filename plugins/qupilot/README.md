@@ -48,6 +48,12 @@ Run the command for your client. Run it again to update.
 
 On an ideal simulator only 00 and 11 appear at first. After the X gate the two bits always differ. Counts in one basis alone cannot establish entanglement.
 
+Signed in, see what a real chip would do to a circuit before you spend a hardware run on it:
+
+> Run a 5-qubit GHZ circuit on the emulator of LogicQubit's QZ01 with 4,000 shots and seed 7, beside the ideal result. Which of the chip's errors costs the most? Then run a noise series and extrapolate to zero noise.
+
+The model samples the ideal circuit, emulates it with the chip's published calibration, repeats the run with one kind of error improved at a time (CZ, readout, coherence), and scales the chip's noise up to extrapolate back to none. Every one of these is a simulation: a card names the chip and its calibration day, and says **Not as calibrated** with what was changed on any run whose noise was scaled or overridden. Changing the noise needs a QuPai whose QuSpect tools are 0.15.0 or later; on an earlier one the emulator runs the chip as calibrated only.
+
 ## Use it without signing in
 
 QuPilot needs no QuPai account. Signed out, the model follows the `sandbox-sdk` skill: it writes the circuit as a Python script, runs the open-source [`quspect`](https://pypi.org/project/quspect/) package on your machine and reports the script's output. Nothing is sent to QuPai.
@@ -171,10 +177,10 @@ npm test
 npm pack
 ```
 
-`npm pack` builds `client.js` for DSH and `dist/` for Codex and Claude Code, and writes `quspect-qupilot-0.1.13.tgz`. To try that archive before a release:
+`npm pack` builds `client.js` for DSH and `dist/` for Codex and Claude Code, and writes `quspect-qupilot-0.1.14.tgz`. To try that archive before a release:
 
 ```sh
-archive="$PWD/quspect-qupilot-0.1.13.tgz"
+archive="$PWD/quspect-qupilot-0.1.14.tgz"
 
 # DSH Web, in a clean profile
 dsh plugin --profile web add "$archive"

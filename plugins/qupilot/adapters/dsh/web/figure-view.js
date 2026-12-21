@@ -229,8 +229,15 @@ export function registerFigures(ctx, React, css) {
     const title = data.label || data.circuit || t('Sampling ', '采样 ') + number
     const kind = t('Measurement distribution', '测量分布')
     const name = 'sampling-' + number
+    const chip = data.chip
     const facts = [
-      data.noisy ? t('Noisy simulation', '含噪模拟') + (data.method ? ' · ' + data.method : '') : t('Ideal simulation','理想模拟'),
+      chip ? t('Emulated chip · ', '芯片仿真 · ') + chip.name
+        : data.noisy ? t('Noisy simulation', '含噪模拟') + (data.method ? ' · ' + data.method : '') : t('Ideal simulation','理想模拟'),
+      chip?.day ? t('Calibrated ', '校准于 ') + chip.day : null,
+      chip?.changed ? t('Not as calibrated', '非校准状态')
+        + (chip.scale !== 1 ? t(' · noise ×', ' · 噪声 ×') + chip.scale : '')
+        + chip.overrides.map(([key, n]) => ' · ' + key + ' ' + n).join('') : null,
+      chip?.fidelity != null ? t('Estimated fidelity ', '估计保真度 ') + percent(chip.fidelity) : null,
       data.circuit && !title.toLowerCase().includes(data.circuit.toLowerCase()) ? data.circuit : null,
       data.qubits != null ? data.qubits + t(' qubits', ' 个量子比特') : null,
       format(data.shots) + t(' shots', ' 次采样'),

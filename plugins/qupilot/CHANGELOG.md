@@ -2,6 +2,22 @@
 
 All notable changes to QuPilot (`@quspect/qupilot`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org).
 
+## 0.1.14 (2026-12-21)
+
+### Added
+
+- A chip's emulated noise can be changed. With QuPai's QuSpect tools at 0.15.0, `emulate_on_device` takes `noise_scale`, which multiplies every error of the chip (0 is no noise, 1 the chip as calibrated), and `calibration_overrides`, a what-if value for every qubit or coupler: T1, T2, the single-qubit, CZ and readout fidelities. The model keeps the circuit as it is and changes only the noise.
+- A noise study the model can follow, in the `quspect-api` skill: the ideal result, the chip as calibrated, one what-if for each kind of error to find the one that costs the most, a noise series extrapolated to zero noise, and an optional run on the real chip beside the emulation. Both guides have a request that starts it.
+- DeepSeek Harness shows a measurement card for an emulated run. It names the chip, the day of its calibration and the estimated fidelity. A run whose noise was scaled or overridden says **Not as calibrated** and what was changed, in DeepSeek Harness and on the preview pages of Codex and Claude Code.
+
+### Fixed
+
+- An emulated run had no measurement card in DeepSeek Harness; only Codex and Claude Code got its chart. The notes of 0.1.12 said every client did.
+
+### Requires
+
+- qupai-mcp-quspect 0.15.0 on the QuPai side for the two noise arguments. On an earlier QuPai the emulator runs the chip as calibrated, the arguments are not offered, and the model is told to say so.
+
 ## 0.1.13 (2026-12-21)
 
 ### Added

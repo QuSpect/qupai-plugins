@@ -252,9 +252,15 @@ test('partial native charts retain the full denominator, untrusted labels and ex
 
 test('an emulated run on a real chip gets the same measurement chart', async t => {
   const home = temp(t)
-  const result = { emulated: true, shots: 100, truncated: false, num_clbits: 2, counts: { '00': 52, '11': 45, '01': 3 } }
+  const result = { emulated: true, shots: 100, truncated: false, num_clbits: 2, counts: { '00': 52, '11': 45, '01': 3 },
+    device: { name: 'QZ01-repetition_code', calibrated_at: '2026-10-09 17:02:43' }, as_calibrated: false, noise_scale: 2,
+    calibration_overrides: { cz_fidelity: 0.999 } }
   const answer = await present('emulate_on_device', {}, { content: [{ type: 'text', text: JSON.stringify(result) }] }, { home, template })
-  const [, csv] = answer.content[0].text.split('\n').slice(-3)
+  const [html, csv] = answer.content[0].text.split('\n').slice(-3)
   assert.match(answer.content[0].text, /QuSpect measurement distribution/)
+  // The page's data names the chip and what was changed of its noise.
+  const payload = /atob\('([A-Za-z0-9+/=]+)'\)/.exec(readFileSync(html, 'utf8'))[1]
+  assert.deepEqual(JSON.parse(Buffer.from(payload, 'base64').toString()).sample.chip,
+    { name: 'QZ01-repetition_code', day: '2026-10-09', scale: 2, overrides: [['cz_fidelity', 0.999]], changed: true })
   assert.equal(readFileSync(csv, 'utf8'), 'state,count,probability\n00,52,0.52\n11,45,0.45\n01,3,0.03\n')
 })
