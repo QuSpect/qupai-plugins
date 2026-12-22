@@ -1,3 +1,5 @@
+import { versusData } from './versus.js'
+
 export const record = v => v !== null && typeof v === 'object' && !Array.isArray(v)
 export const natural = n => Number.isSafeInteger(n) && n >= 0
 export const cleanLabel = v => typeof v === 'string' && v.trim() && v.length <= 240 &&
@@ -48,6 +50,7 @@ export function sampleData(text, mode) {
   const parameters = params.length <= 1024 && params.every(([key,n]) => cleanLabel(key) && Number.isFinite(n)) ? params : []
   const chip = mode === 'emulated' ? chipData(v) : undefined
   const rows = entries.sort(([a,n],[b,m]) => m - n || a.localeCompare(b))
+  const versus = chip && v.truncated !== true ? versusData(rows, v.shots, bits, v.ideal) : undefined
   return {
     kind: 'counts', rows, shots: v.shots, total, partial: v.truncated === true,
     qubits: natural(v.num_qubits) ? v.num_qubits : undefined,
@@ -55,6 +58,7 @@ export function sampleData(text, mode) {
     label: cleanLabel(meta?.label), circuit: cleanLabel(meta?.circuit_name), parameters,
     noisy: local ? v.noise != null && v.noise !== false : mode !== 'ideal', method: cleanLabel(local ? v.noise : v.noise_method),
     ...(chip ? { chip } : {}),
+    ...(versus ? { versus } : {}),
     ...(local ? { local: { version: cleanLabel(v.quspect) } } : {}),
   }
 }

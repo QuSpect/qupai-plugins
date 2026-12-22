@@ -4,6 +4,8 @@ import { randomUUID } from 'node:crypto'
 import { currentMember, SignInError } from '../../shared/account.js'
 import { chipCalibration, chipProblem, chipTools, liveChips } from '../../shared/chips.js'
 import { localResult, localSummary, showResult } from '../../shared/local.js'
+import { sampleData } from '../../shared/sampling.js'
+import { versusText } from '../../shared/versus.js'
 import { allowed, checkQubo, circuitNames, connect, displayedCircuit } from '../../shared/quspect.js'
 
 // DSH suppresses the prompt together with the tool loader in restricted agents.
@@ -185,12 +187,21 @@ const samplingOutput = {
   },
 }
 
+// An emulated chip is said beside the perfect computer the card draws it with.
+const emulatedOutput = {
+  ...samplingOutput,
+  render(args, text) {
+    const sample = sampleData(text, 'emulated')
+    return [...samplingOutput.render(args, text), ...(sample?.versus ? [{ type: 'text', text: versusText(sample.versus, sample.chip.name) }] : [])]
+  },
+}
+
 function definition(ctx, tool) {
   const rawName = tool.name
   return {
     name: prefix + rawName, description: descriptions[rawName] ?? tool.description, parameters: tool.inputSchema,
     output: rawName === 'render_circuit_svg' ? circuitOutput
-      : ['run_sampling', 'run_noisy_sampling', 'emulate_on_device'].includes(rawName) ? samplingOutput : textOutput,
+      : rawName === 'emulate_on_device' ? emulatedOutput : ['run_sampling', 'run_noisy_sampling'].includes(rawName) ? samplingOutput : textOutput,
     async execute(args, exec) {
       const result = await tool.invoke(args, exec.signal)
       const text = result.content.filter(block => block.type === 'text').map(block => block.text).join('\n')

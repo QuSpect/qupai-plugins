@@ -6,6 +6,7 @@ import { chipTable } from '../../shared/chip-text.js'
 import { chipCalibration, liveChips } from '../../shared/chips.js'
 import { localResult, localSummary } from '../../shared/local.js'
 import { sampleData } from '../../shared/sampling.js'
+import { versusText } from '../../shared/versus.js'
 import { tableText } from '../../shared/distribution.js'
 import { checkQubo, circuitNames, displayedCircuit } from '../../shared/quspect.js'
 
@@ -57,7 +58,7 @@ export async function present(name, args, result, options) {
     if (!sample) return reply(text + '\nNo chart was created. Check the returned counts and shots.')
     try {
       const saved = await saveSample(sample, text, options)
-      return reply(text + '\nQuSpect measurement distribution. Link the preview above the interpretation.\n' + saved.join('\n'))
+      return reply(text + (sample.versus ? '\n' + versusText(sample.versus, sample.chip.name) : '') + '\nQuSpect measurement distribution. Link the preview above the interpretation.\n' + saved.join('\n'))
     } catch { return reply(text + '\nCould not save the local chart. Do not repeat the simulation.') }
   }
   return reply(name === 'solve_qubo' ? checkQubo(args.matrix, text) : text)

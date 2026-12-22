@@ -1,4 +1,5 @@
 import { authorize, grantSource } from '../../shared/account.js'
+import { questions } from '../../shared/questions.js'
 import { browserHere, openBrowser } from '../../shared/browser.js'
 import { grants } from './storage.js'
 import { clientLabel, loginHelp, remote, safeReason } from './session.js'
@@ -43,7 +44,7 @@ export async function manageAccount(action, target, {
     if (!catalog) return label + ' is signed out. QuSpect still runs locally without a sign-in. ' + loginHelp(target)
     return label + ' · QuPai connected · ' + catalog.size + ' QuSpect tools.'
       + (await grantSource(credentials) === 'env' ? ' Connected by QUPAI_API_KEY.' : '')
-      + (action === 'login' ? ' Refresh the plugin or start a new session.' : '')
+      + (action === 'login' ? ' Refresh the plugin or start a new session.\n\nTry asking:\n' + questions.map(item => '  · ' + item.en + '\n    ' + item.why.en).join('\n') : '')
   } catch (error) {
     throw new Error((action === 'login' ? 'Sign-in saved. ' : '') + safeReason(error, target))
   } finally { session.reset() }

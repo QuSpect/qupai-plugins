@@ -26,6 +26,7 @@ window.__ModuleLoader__.load({
         envKey: '环境变量 QUPAI_API_KEY', envNote: '由 QUPAI_API_KEY 连接。取消该变量并重启后断开。',
         fail: '暂时无法连接 QuPai', failureHint: '请检查网络和 QuPai 登录状态，然后重试。',
         expired: '授权已过期或已被撤销，请重新登录。', denied: '未获得授权，请检查 QuPai 账号权限后重试。',
+        ask: '可以这样问', askSignedOut: '登录后可以这样问',
         noCLI: '没有找到匹配的 QuPai CLI 登录，请使用浏览器登录。', switched: 'CLI 账号已更换，请重新连接。',
         busy: '请求过于频繁，请稍后再试。', credit: '当前操作需要可用的 QuPai 额度。',
       },
@@ -43,6 +44,7 @@ window.__ModuleLoader__.load({
         envKey: 'QUPAI_API_KEY', envNote: 'Connected by QUPAI_API_KEY. Unset it and restart to disconnect.',
         fail: 'QuPai connection unavailable', failureHint: 'Check the network and your QuPai sign-in, then try again.',
         expired: 'This authorization expired or was revoked. Sign in again.', denied: 'Check the access granted to your QuPai account and try again.',
+        ask: 'Try asking', askSignedOut: 'Sign in, then ask',
         noCLI: 'No matching QuPai CLI sign-in was found. Sign in through your browser.', switched: 'The CLI account changed. Reconnect to continue.',
         busy: 'Too many requests. Try again later.', credit: 'This operation requires QuPai credit.',
       },
@@ -61,7 +63,7 @@ window.__ModuleLoader__.load({
       inject: ['slots', 'uiConversation'],
       apply(ctx) {
         registerFigures(ctx, React, figureStyles)
-        function Account({ sessionId }) {
+        function Account({ sessionId, inputActions }) {
           const zh = (document.documentElement.lang || navigator.language).startsWith('zh')
           const c = zh ? copy.zh : copy.en
           const dialog = React.useRef()
@@ -175,13 +177,22 @@ window.__ModuleLoader__.load({
                   : button(c.signIn, 'login', view.sso ? '' : 'qp-primary'), !view.sso && button(c.useCLI, 'login cli'),
                 error && button(c.retry, 'status'), error && button(c.disconnect, 'logout', 'qp-clear')))
           }
+          // Signed in, a question goes to the composer, beside what is already written there. Nothing is sent.
+          const ask = text => { if (inputActions.insertText(text, inputActions.captureInsertion())) dialog.current.close() }
+          const asks = view && view.state !== 'pending' && !error && h('div', { className: 'qp-asks' },
+            h('span', null, linked ? c.ask : c.askSignedOut),
+            questions.map(item => {
+              const text = zh ? item.zh : item.en
+              const parts = [text, h('small', { key: 'why' }, zh ? item.why.zh : item.why.en)]
+              return linked && inputActions?.insertText ? h('button', { key: text, type: 'button', onClick: () => ask(text) }, ...parts) : h('p', { key: text }, ...parts)
+            }))
           return h(React.Fragment, null,
             h('style', null, accountStyles),
             h('button', { className: 'qp-launch', type: 'button', title: c.open, 'aria-label': c.open, onClick: open }, mark(17), 'QuPilot'),
             h('dialog', { ref: dialog, onClose: reset, className: 'qp-account', 'aria-label': c.open, 'aria-busy': busy },
               h('div', { className: 'qp-head' }, mark(24), 'QuPilot',
                 h('button', { 'aria-label': c.close, className: 'qp-close', type: 'button', onClick: () => dialog.current.close() }, '×')),
-              content))
+              content, asks))
         }
         ctx.slots.inject('conversation.input.left', () => ctx.slots.register({
           name: 'conversation.input.left', id: 'qupilot-account', order: 5,

@@ -20,7 +20,7 @@ description: See which real quantum chips are online, their queue and calibratio
 1. `live_chips` 列出用户能用的真机：是否在线、量子比特数、排队任务数和厂商预计的等待时间。它用用户自己保存在
    QuPai 的厂商密钥读取；没有密钥的厂商会注明，请用户本人在 QuPai 里保存，不要在对话里索取。
 2. 只问状态时到此为止。要为线路选芯片，就挑出在线、`largest_connected` 不小于线路比特数的芯片，用一次
-   `chip_calibration` 把它们当天的校准存成本机的 JSON 文件（最多 8 台）。同一个文件夹里还有排序脚本 `rank_chips.py`。
+   `chip_calibration` 把厂商最近公布的校准存成本机的 JSON 文件（最多 8 台），并注明校准距今多少天。同一个文件夹里还有排序脚本 `rank_chips.py`。
 3. 在工作目录写一个脚本，构建线路并调用它。`rank_chips.py` 不用打开、复制或改写：
 
    ```python
@@ -46,14 +46,17 @@ description: See which real quantum chips are online, their queue and calibratio
 给建议时：
 
 - 估计值不含等待期间的退相干，深线路在真机上会更差。它用来比较芯片，不是对结果的承诺。
-- 相差一两个百分点不算差别，这时选排队短的。离线的芯片排在最后，只作参考。
+- 先看校准日期。`calibration_age_days` 超过 7 天的芯片排在后面：芯片会漂移，旧校准算出的估计说明不了今天的状态，
+  即使数字更高也不要首选，并把这一点告诉用户。为空表示厂商没有给出日期，如实说明，不要当成当天校准。
+- 相差一两个百分点不算差别，这时选校准新、排队短的。离线的芯片排在最后，只作参考。
 - `assumed` 大于 0，说明厂商没有公布其中几项数据，用了该芯片的中位数。`unplaced` 是放不下这条线路的芯片和原因。
 - 选中的芯片在 `list_device_emulators` 里时，可以接着做下一节的仿真。排序给出的 `physical_qubits` 就是开启芯片会话时
   建议选的比特。逻辑比特以外的芯片不能用本技能的脚本运行，只能由用户在「真机执行」按钮或 QuPai 网页里运行。
 
 ## 先仿真，再上真机
 
-1. 在本机用 QuSpect 得到理想 counts（`sandbox-sdk`）。用户要用「真机执行」按钮时改用 `run_sampling`，按钮只跟着它出现。
+1. 在本机用 QuSpect 得到理想 counts（`sandbox-sdk`）；下一步能做仿真时，仿真结果里已有理想 counts，可以省去这一步。用户要用
+   「真机执行」按钮时改用 `run_sampling`，按钮只跟着它出现。
 2. 芯片在 `list_device_emulators` 里时，用 `emulate_on_device` 在这台芯片的仿真上跑同一条线路，看
    `estimated_fidelity` 和噪声下的分布，告诉用户真机大概会得到什么。想知道损失主要来自哪种误差，或外推能挽回
    多少，按 quspect-api 的 `references/chip-noise-study.md` 做假设实验和噪声序列。

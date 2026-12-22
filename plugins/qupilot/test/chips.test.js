@@ -4,10 +4,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { origin } from '../shared/account.js'
-import { chipQueue, chipState, chipTable } from '../shared/chip-text.js'
-import { liveData, rankingData } from '../shared/chip-data.js'
+import { chipAge, chipDates, chipQueue, chipState, chipTable } from '../shared/chip-text.js'
+import { calibrationAge, liveData, rankingData } from '../shared/chip-data.js'
 import { chipCalibration, chipProblem, chipTools, liveChips } from '../shared/chips.js'
 import { HardwareError } from '../shared/hardware.js'
+import { localSummary } from '../shared/local.js'
 import { figureEvents } from '../adapters/dsh/web/figures.js'
 import { presentChips, presentLocal } from '../adapters/native/artifacts.js'
 import { buildClient, buildPreview } from '../scripts/build-client.mjs'
@@ -188,8 +189,28 @@ test('state, queue and wait read the same on the card and the page', () => {
   assert.deepEqual([{ queue: 0, wait: 0 }, { queue: 1200, wait: 40 }, { queue: 3, wait: 600 }, { queue: null, wait: 7200 }, { queue: null, wait: 0 }, { queue: null, wait: null }]
     .map(row => chipQueue(row, en)), ['0', '1,200 · ≈ under 1 min', '3 · ≈ 10 min', '≈ 2 h', 'Free', '–'])
   assert.equal(chipQueue({ queue: 3, wait: 600 }, zh), '3 · ≈ 10 分钟')
-  assert.equal(chipTable(rankingData(ranking()), ','), 'chip,online,estimated_fidelity,two_qubit_gates,physical_qubits,queue,idle_eta_seconds,calibrated\n'
-    + 'logicqubit/A,true,0.91,2,Q1 Q2 Q3,3,240,2026-01-02\noriginq/B,false,0.84,2,Q1 Q2 Q3,,,2026-01-02')
+  assert.equal(chipTable(rankingData(ranking()), ','), 'chip,online,estimated_fidelity,two_qubit_gates,physical_qubits,queue,idle_eta_seconds,calibrated,calibration_age_days\n'
+    + 'logicqubit/A,true,0.91,2,Q1 Q2 Q3,3,240,2026-01-02,0\noriginq/B,false,0.84,2,Q1 Q2 Q3,,,2026-01-02,0')
+})
+
+test('an old calibration is marked and never passes for the chip today, and a missing date is said', async t => {
+  assert.deepEqual([['2026-01-02 23:59:59', '2026-01-03T00:10:00Z'], ['2025-12-01', '2026-01-02T09:00:00Z'], ['2026-01-05', '2026-01-02T09:00:00Z'], [null, '2026-01-02'], ['soon', '2026-01-02']]
+    .map(dates => calibrationAge(...dates)), [1, 32, 0, null, null])
+  const data = rankingData(ranking({ ranking: [ranked('logicqubit/A', 0.91, { calibrated_at: null }), ranked('tianyan/B', 0.9, { calibrated_at: '2025-12-26' }), ranked('tianyan/C', 0.95, { calibrated_at: '2025-12-25' })] }))
+  assert.deepEqual(data.rows.map(row => [row.age, row.old]), [[null, false], [7, false], [8, true]])
+  assert.deepEqual(data.rows.map(row => chipAge(row, en)), [null, '7 days old', '8 days old'])
+  assert.deepEqual(chipDates(data.rows, en), ['⚠ Calibrated more than a week before it was read, so the chip may have changed: C. Placed below the online chips with a recent calibration.', 'The vendor gives no calibration date for A.'])
+  assert.deepEqual(chipDates(rankingData(ranking()).rows, en), [])
+  assert.match(localSummary({ chips: data }), /tianyan\/C 95\.0% \(calibrated 8 days before it was read\)\n⚠ [^\n]+\nThe vendor gives no calibration date for A\./)
+  qupai(t, { logicqubit: true }, { 'GET logicqubit/devices': [seen([device('New'), device('Old'), device('Undated')])],
+    'GET logicqubit/devices/New/capabilities': [seen(details({ provider_updated_at: ago(30) }))],
+    'GET logicqubit/devices/Old/capabilities': [seen(details({ provider_updated_at: ago(24 * 90) }))],
+    'GET logicqubit/devices/Undated/capabilities': [seen(details({ provider_updated_at: null }))] })
+  const text = await chipCalibration(key, { chips: ['logicqubit/New', 'logicqubit/Old', 'logicqubit/Undated'] }, { write: async file => file, ranker: '' }, signal, quick)
+  const ages = text.split('\n').filter(line => line.startsWith('{')).map(line => JSON.parse(line).calibration_age_days)
+  assert.ok(ages[0] <= 2 && ages[1] >= 89 && ages[2] === null, String(ages))
+  assert.match(text, /\nOld calibration, so its estimate says little about the chip today: logicqubit\/Old \((89|90|91) days\)\. Prefer/)
+  assert.doesNotMatch(chipTools[1].description, /today/)
 })
 
 test('DSH draws live chips and a ranking as tables that offer no hardware run', () => {

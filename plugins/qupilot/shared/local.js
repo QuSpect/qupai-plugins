@@ -1,4 +1,4 @@
-import { chipPercent } from './chip-text.js'
+import { chipDates, chipPercent } from './chip-text.js'
 import { rankingData } from './chip-data.js'
 import { circuitFiles } from './figure-data.js'
 import { sampleData } from './sampling.js'
@@ -73,7 +73,8 @@ export function localSummary({ files, sample, chips }) {
   }
   if (chips) {
     lines.push('Ranking of ' + chips.rows.length + ' chips by estimated fidelity: '
-      + chips.rows.slice(0, 4).map(row => row.chip + ' ' + chipPercent(row.fidelity) + (row.online === false ? ' (offline)' : '')).join(', '))
+      + chips.rows.slice(0, 4).map(row => row.chip + ' ' + chipPercent(row.fidelity)
+        + (row.online === false ? ' (offline)' : row.old ? ' (calibrated ' + row.age + ' days before it was read)' : '')).join(', '), ...chipDates(chips.rows, text => text))
   }
   return lines.join('\n')
 }

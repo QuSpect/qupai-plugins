@@ -5,12 +5,15 @@ QuPilot's chip_calibration saves a copy of this file beside the calibrations it 
     from rank_chips import rank_chips
     rank_chips(qc, ["chip-1.json", "chip-2.json"])   # writes ranking.json
 
+A chip calibrated more than a week before it was read comes below the online
+chips with a recent calibration: it may have changed since.
 A circuit with parameters is ranked once they are bound. Decay while a qubit waits is not counted, so a deep circuit
 does worse on the chip than the estimate says.
 """
 import json
 import math
 import statistics
+from datetime import date
 from importlib.metadata import version
 
 from quspect.transpiler import CompilationTarget, transpile
@@ -105,6 +108,15 @@ def place(qc, chip):
             "physical_qubits": [chip["qubit_ids"][q] for q in used], "assumed": assumed}, None
 
 
+def age(chip):
+    """Days from the calibration to the reading, or None when the vendor gives no date."""
+    try:
+        start, end = (date.fromisoformat(chip[k][:10]) for k in ("calibrated_at", "read_at"))
+    except (KeyError, TypeError, ValueError):
+        return None
+    return max(0, (end - start).days)
+
+
 def rank_chips(qc, paths, out="ranking.json"):
     ranking, unplaced = [], []
     for path in paths:
@@ -115,8 +127,8 @@ def rank_chips(qc, paths, out="ranking.json"):
             unplaced.append({"chip": chip["chip"], "reason": reason})
             continue
         state = {k: chip.get(k) for k in ("chip", "online", "queue", "idle_eta_seconds", "calibrated_at", "read_at")}
-        ranking.append({**state, **row})
-    ranking.sort(key=lambda r: (r["online"] is False, -r["estimated_fidelity"]))
+        ranking.append({**state, "calibration_age_days": age(chip), **row})
+    ranking.sort(key=lambda r: (r["online"] is False, (r["calibration_age_days"] or 0) > 7, -r["estimated_fidelity"]))
     result = {"circuit": qc.name, "num_qubits": qc.num_qubits, "quspect": version("quspect"),
               "ranking": ranking, "unplaced": unplaced}
     with open(out, "w", encoding="utf-8") as f:

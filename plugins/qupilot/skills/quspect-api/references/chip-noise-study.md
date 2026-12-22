@@ -8,7 +8,7 @@
 
 ## 1. 理想结果
 
-`run_sampling(code, shots, seed)`。定一个要跟踪的量，例如落在正确结果上的 shots 比例（GHZ：全 0 和全 1 之和），
+第 2 步的结果带有 `ideal`（同一线路的无噪声 counts）时直接用它，没有时用 `run_sampling(code, shots, seed)`。定一个要跟踪的量，例如落在正确结果上的 shots 比例（GHZ：全 0 和全 1 之和），
 或由 counts 算出的某个期望值。后面每一步都报告这同一个量。
 
 ## 2. 芯片校准状态下的结果

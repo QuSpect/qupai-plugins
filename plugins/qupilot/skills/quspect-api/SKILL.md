@@ -56,8 +56,9 @@ for i in range(3):
 `list_device_emulators` 列出可仿真的真机，每台带校准日期和 T1、T2、单比特、CZ、读出保真度的中位数。
 `emulate_on_device(device, code 或 qasm, shots?, seed?)` 按真机提交时的布局编译线路，再用这台芯片公布的
 门保真度、等待时的 T1/T2 衰减和读出误差模拟，返回与 `run_sampling` 相同的 counts，以及用到的物理比特、
-脉冲和 CZ 数、芯片上的时长和 `estimated_fidelity`。线路里不要写噪声信道。结果是仿真，不是真机运行：
-用 `run_sampling` 得到理想 counts，再用 `compare_distributions` 对比，说明噪声的影响并写明校准日期。
+脉冲和 CZ 数、芯片上的时长和 `estimated_fidelity`。线路里不要写噪声信道。结果是仿真，不是真机运行，
+要写明校准日期。结果里的 `ideal` 是同一条线路、同样 shots 和 seed 的无噪声 counts，卡片会把两者并排画出，不必再单独采样。
+没有 `ideal` 时用 `run_sampling` 得到；需要距离指标时用 `compare_distributions`。
 
 要改变芯片的噪声，线路不动，用工具的两个参数（参数表里有时才可用）：`noise_scale` 把芯片的每一项误差乘以这个
 倍数（0 无噪声，1 为校准状态，2 为两倍误差，至多 100）；`calibration_overrides` 给整块芯片的每个比特或耦合器
