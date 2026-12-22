@@ -5,7 +5,7 @@ export const natural = n => Number.isSafeInteger(n) && n >= 0
 export const cleanLabel = v => typeof v === 'string' && v.trim() && v.length <= 240 &&
   !/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/.test(v) ? v.trim() : undefined
 
-// An emulated run names its chip, the calibration's day and what the caller changed of the
+// An emulated run names its chip, whether that is a made-up example, the calibration's day and what the caller changed of the
 // chip's noise, so a what-if or a scaled run is never shown as the chip as it was calibrated.
 function chipData(v) {
   const name = cleanLabel(v.device?.name)
@@ -18,7 +18,7 @@ function chipData(v) {
     ? v.estimated_fidelity : undefined
   // A result that says it was changed, in a form this cannot read, is still not the chip as calibrated.
   const changed = v.as_calibrated === false || scale !== 1 || overrides.length > 0
-  return { name, day, scale, overrides, fidelity, changed }
+  return { name, example: v.device.example === true, day, scale, overrides, fidelity, changed }
 }
 
 // A file from a script on this machine carries its labels at the top level. It names no chip: a result

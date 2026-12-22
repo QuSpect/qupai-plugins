@@ -41,7 +41,7 @@ QuPai plugins extend an AI coding agent with domain skills and tools from [QuPai
 <table>
   <tr>
     <td width="33%" valign="top"><b>Local first</b><br>A plugin works without an account. QuPilot calculates on the user's machine with the open-source QuSpect SDK, signed in or not.</td>
-    <td width="33%" valign="top"><b>Hosted services for the rest</b><br>One QuPai sign-in adds what a laptop cannot do, such as showing which real chips are online and emulating one. Each plugin calls a fixed, reviewed list of tools.</td>
+    <td width="33%" valign="top"><b>Hosted services for the rest</b><br>One QuPai sign-in adds what a laptop cannot do, such as showing which real chips are online and emulating a chip's errors. Each plugin calls a fixed, reviewed list of tools.</td>
     <td width="33%" valign="top"><b>Native to each host</b><br>A plugin installs through the host's own plugin manager and leaves the model and the conversation to the host.</td>
   </tr>
 </table>
@@ -128,7 +128,7 @@ Skill descriptions are in English. The instructions in QuPilot's skills are in C
 </p>
 
 - **Local by default.** QuPilot calculates with the open-source QuSpect SDK on the user's machine, signed in or not. Without a sign-in, a plugin makes no request to QuPai.
-- **Hosted services for the rest.** A QuPai sign-in adds hosted tools for what the machine cannot do: reading the real chips' state and calibration, emulating one, preparing a run on a real processor, or calculating where no code can run. QuPilot sends tool inputs to QuPai only (`https://qupai.quspect.com`), and exposes a fixed, reviewed list of tools.
+- **Hosted services for the rest.** A QuPai sign-in adds hosted tools for what the machine cannot do: reading the real chips' state and calibration, emulating a chip's errors, preparing a run on a real processor, or calculating where no code can run. QuPilot sends tool inputs to QuPai only (`https://qupai.quspect.com`), and exposes a fixed, reviewed list of tools.
 - **The host stays in control.** The host owns the model, the conversation and tool approval. QuPilot makes no model calls of its own.
 
 ## Security and privacy

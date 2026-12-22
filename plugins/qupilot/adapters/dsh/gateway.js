@@ -18,7 +18,7 @@ const offered = [...allowed, ...chipTools.map(tool => tool.name)]
 // Not an error: a signed-out conversation continues on the user's machine.
 const signedOut = 'QuPai is not connected, so no hosted QuSpect tool was loaded. Continue locally: read the '
   + 'sandbox-sdk skill, write the circuit as a Python script, run QuSpect on this machine and draw its files with '
-  + prefix + 'show_result. Only emulating a real chip, running on one, or a machine that cannot run QuSpect needs QuPai: '
+  + prefix + 'show_result. Only emulating a chip, running on a real one, or a machine that cannot run QuSpect needs QuPai: '
   + 'for those the user can click QuPilot or run /qupilot login. Never ask for a key in chat.'
 const descriptions = {
   render_circuit_svg: 'Render QuSpect code and save the SVG, Python source and available QASM/QSAL exports in the session directory. DSH Web displays the diagram and source inline. Do not embed a second image, print paths, draw a text diagram or paste code unless requested.',
@@ -192,7 +192,7 @@ const emulatedOutput = {
   ...samplingOutput,
   render(args, text) {
     const sample = sampleData(text, 'emulated')
-    return [...samplingOutput.render(args, text), ...(sample?.versus ? [{ type: 'text', text: versusText(sample.versus, sample.chip.name) }] : [])]
+    return [...samplingOutput.render(args, text), ...(sample?.versus ? [{ type: 'text', text: versusText(sample.versus, sample.chip) }] : [])]
   },
 }
 
@@ -226,7 +226,7 @@ export class Gateway {
         section: 'mcp:quspect:qupilot', order: 'MCP_SERVERS', text: guide,
         retirement: 'The earlier QuPilot instructions for QuSpect are no longer active.',
       },
-      description: 'Load hosted QuSpect tools on QuPai for this conversation. Load them to emulate a real chip, to sample a circuit '
+      description: 'Load hosted QuSpect tools on QuPai for this conversation. Load them to emulate a chip with its errors, to sample a circuit '
         + 'the user wants to run on a real quantum processor, to see which real chips are online and how they are calibrated (live_chips, chip_calibration), '
         + 'or when QuSpect cannot run on this machine or the user asks for QuPai. '
         + 'For anything else read the sandbox-sdk skill, run QuSpect on this machine and call ' + prefix + 'show_result. '

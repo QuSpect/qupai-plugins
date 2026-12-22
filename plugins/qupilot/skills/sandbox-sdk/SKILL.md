@@ -64,7 +64,7 @@ show_result(circuit="bell.svg", counts="bell-counts.json", source="bell.py")
 
 本机做不到的事才用 QuPai 的线上工具：
 
-- **真机仿真**：按芯片公布的校准数据模拟噪声，用 `list_device_emulators` 和 `emulate_on_device`，见 quspect-api 技能。
+- **芯片仿真**：带芯片误差的模拟，目前是一块虚构的示例芯片，用 `list_device_emulators` 和 `emulate_on_device`，见 quspect-api 技能。
 - **真机的实时状态**：哪台在线、排队多久、今天的校准，用 `live_chips` 和 `chip_calibration`；为线路选芯片见 real-chips 技能。
 - **真机运行**：见 real-chips 技能。
 - **本机不能算**：客户端不能运行代码、没有 Python、装不上 QuSpect，或内存不够。线上采样最多 20 个量子比特、变分工具

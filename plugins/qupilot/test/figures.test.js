@@ -160,11 +160,14 @@ test('errors, unrelated, legacy file-only and other-turn calls do not create spu
 })
 
 test('an emulated run is charted in DSH with its chip, and a changed noise is never shown as the chip as calibrated', () => {
-  const device = { device: 'logicqubit/QZ01-repetition_code', name: 'QZ01-repetition_code', qubits: 17, calibrated_at: '2026-10-09 17:02:43' }
-  const run = { ...bell, emulated: true, device, estimated_fidelity: 0.925455 }
+  const device = { device: 'x/Demo-1', name: 'Demo-1', qubits: 9, calibrated_at: '2026-01-02 03:04:05' }
+  const run = { ...bell, emulated: true, device, estimated_fidelity: 0.9 }
   const emulated = p => sampleData(JSON.stringify({ ...run, ...p }), 'emulated')
   // A server before the noise options says nothing of them: the chip as calibrated.
-  assert.deepEqual(emulated().chip, { name: 'QZ01-repetition_code', day: '2026-10-09', scale: 1, overrides: [], fidelity: 0.925455, changed: false })
+  assert.deepEqual(emulated().chip, { name: 'Demo-1', example: false, day: '2026-01-02', scale: 1, overrides: [], fidelity: 0.9, changed: false })
+  // An example chip says it is one and has no calibration day.
+  assert.deepEqual(emulated({ device: { name: 'Example chip, 16 qubits', example: true, calibrated_at: null } }).chip,
+    { name: 'Example chip, 16 qubits', example: true, day: undefined, scale: 1, overrides: [], fidelity: 0.9, changed: false })
   assert.equal(emulated().noisy, true)
   const changed = emulated({ as_calibrated: false, noise_scale: 2, calibration_overrides: { cz_fidelity: 0.999 } }).chip
   assert.deepEqual([changed.scale, changed.overrides, changed.changed], [2, [['cz_fidelity', 0.999]], true])
@@ -179,7 +182,7 @@ test('an emulated run is charted in DSH with its chip, and a changed noise is ne
   event.data.message.content[0].text = JSON.stringify(run)
   const [figure] = replay([call('e', 'emulate_on_device', 1), event])
   assert.equal(figure.kind, 'counts')
-  assert.equal(figure.chip.name, 'QZ01-repetition_code')
+  assert.equal(figure.chip.name, 'Demo-1')
   // This call carries no circuit code, so there is nothing to run on a processor.
   assert.equal(figure.run, undefined)
 })
@@ -200,7 +203,7 @@ test('one local run draws its diagram and its counts, says it is local and has n
   const [noisy] = replay(shown({ counts: JSON.stringify({ ...local, noise: 'depolarizing 1%' }) }))
   assert.deepEqual([noisy.noisy, noisy.method], [true, 'depolarizing 1%'])
   for (const field of ['chip', 'device', 'backend', 'emulated', 'hardware']) {
-    assert.equal(replay(shown({ counts: JSON.stringify({ ...local, [field]: 'QZ01' }) })).length, 0, field)
+    assert.equal(replay(shown({ counts: JSON.stringify({ ...local, [field]: 'Demo-1' }) })).length, 0, field)
   }
   assert.equal(replay(shown({ files: { svg: svg.replace('<g ', '<script/><g ') } })).length, 0)
 })

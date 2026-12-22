@@ -5,7 +5,7 @@ description: VQE, QAOA, parameterized circuits, Pauli Hamiltonians, molecular en
 
 **默认在本机运行，是否登录 QuPai 都一样。** 按 `sandbox-sdk` 写一个 QuSpect 脚本，运行后用 `show_result` 展示线路图和计数，
 再简要解读。本机能算的不送到 QuPai，也不为此要求登录。`vqe_optimize` 的本机写法是 sandbox-sdk 的 `references/local-tools.md` 里的 `vqe`。
-下文的线上工具（用短名）只在本机不能运行 QuSpect，或用户要求用 QuPai 时使用；输入格式两边相同。看真实芯片的噪声或上真机，
+下文的线上工具（用短名）只在本机不能运行 QuSpect，或用户要求用 QuPai 时使用；输入格式两边相同。看芯片误差的影响或上真机，
 读 quspect-api 和 real-chips。不要在对话中索取或读取密钥、密码或授权码。
 引用文件的相对路径从本技能所在的目录起算。
 

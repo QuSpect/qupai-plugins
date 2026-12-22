@@ -43,8 +43,15 @@ export function versusWords(v, t) {
   }
 }
 
+// What the chip's side is called and what is said under it. An example chip is made up, so it never reads as a real one.
+export const chipTitle = (chip, t) => chip.example ? t('Example chip, emulated', '示例芯片（仿真）') : t('Real chip, emulated', '真实芯片（仿真）')
+export const chipLine = (chip, t) => chip.example ? t('Emulated · example chip', '芯片仿真 · 示例芯片') : t('Emulated chip · ', '芯片仿真 · ') + chip.name
+export const chipUnder = (chip, t) => (chip.example ? t('Made up, with typical error rates', '虚构的芯片，误差取常见水平') : chip.name)
+  + (chip.changed ? chip.example ? t(' · noise changed', ' · 噪声已改') : t(' · not as calibrated', ' · 非校准状态') : '')
+
 export function versusText(v, chip) {
   const words = versusWords(v, text => text)
-  return 'The same circuit on a perfect computer: ' + words.perfect + '. On ' + chip + ', emulated: ' + words.chip + '. ' + words.meaning
-    + ' The user sees both side by side. Begin the answer with these two numbers in everyday words, and say that the chip was emulated, not used.'
+  return 'The same circuit on a perfect computer: ' + words.perfect + '. On ' + (chip.example ? 'an example chip' : chip.name) + ', emulated: ' + words.chip + '. ' + words.meaning
+    + ' The user sees both side by side. Begin the answer with these two numbers in everyday words, and say that '
+    + (chip.example ? 'the chip is a made-up example with typical error rates, not a real one.' : 'the chip was emulated, not used.')
 }

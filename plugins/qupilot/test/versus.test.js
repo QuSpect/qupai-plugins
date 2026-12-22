@@ -8,9 +8,9 @@ import { figureEvents } from '../adapters/dsh/web/figures.js'
 import { present } from '../adapters/native/artifacts.js'
 import { buildClient, buildPreview } from '../scripts/build-client.mjs'
 import { origin } from '../shared/account.js'
-import { questions } from '../shared/questions.js'
 import { sampleData } from '../shared/sampling.js'
-import { dotGrid, isMistake, ofHundred, versusData, versusText, versusWords } from '../shared/versus.js'
+import { chipLine, chipTitle, chipUnder, dotGrid, isMistake, ofHundred, versusData, versusText, versusWords } from '../shared/versus.js'
+import { questions } from '../shared/questions.js'
 
 const secret = 'qpk_' + 'v'.repeat(16) + '_' + 's'.repeat(43)
 delete process.env.QUPAI_API_KEY
@@ -56,7 +56,19 @@ test('the words name both numbers, say what right means and never call the chip 
   assert.equal(versusWords(v, en).chip, '910 of 1,000 runs right')
   assert.equal(versusWords(v, zh).chip, '1,000 次中 910 次正确')
   assert.equal(versusWords({ answer: '111', right: 668, shots: 1000, perfect: 939, total: 1000 }, zh).perfect, '1,000 次中 939 次得到 111')
-  assert.match(versusText(v, 'Demo-1'), /perfect computer: 1,000 of 1,000 runs right\. On Demo-1, emulated: 910 of 1,000 runs right\..*emulated, not used\.$/)
+  assert.match(versusText(v, { name: 'Demo-1' }), /perfect computer: 1,000 of 1,000 runs right\. On Demo-1, emulated: 910 of 1,000 runs right\..*emulated, not used\.$/)
+})
+
+test('an example chip never reads as a real one', () => {
+  const v = versusData(Object.entries(coins.counts), 1000, 3, ideal)
+  const chip = { name: 'Example chip, 16 qubits', example: true, changed: false }
+  assert.match(versusText(v, chip), /On an example chip, emulated: .*made-up example with typical error rates, not a real one\.$/)
+  assert.deepEqual([chipTitle(chip, en), chipTitle(chip, zh)], ['Example chip, emulated', '示例芯片（仿真）'])
+  assert.deepEqual([chipLine(chip, en), chipLine(chip, zh), chipLine({ name: 'Demo-1' }, en)], ['Emulated · example chip', '芯片仿真 · 示例芯片', 'Emulated chip · Demo-1'])
+  assert.equal(chipUnder({ ...chip, changed: true }, en), 'Made up, with typical error rates · noise changed')
+  assert.deepEqual([chipTitle({ name: 'Demo-1' }, en), chipUnder({ name: 'Demo-1', changed: true }, en)], ['Real chip, emulated', 'Demo-1 · not as calibrated'])
+  // The two questions the example answers do not promise a real chip.
+  for (const q of questions.slice(0, 2)) assert.doesNotMatch([q.en, q.why.en, q.zh, q.why.zh].join(' '), /real|真实/)
 })
 
 test('only an emulated chip is compared', () => {
