@@ -3,8 +3,10 @@ import { createDecipheriv, createHash, createPrivateKey, createPublicKey, diffie
 import test from 'node:test'
 import { origin } from '../shared/account.js'
 import { actions, devices, execute, follow, HardwareError, overview, prepare, preview, reading, saveKey, status, stop, vendors } from '../shared/hardware.js'
+import { circuitCode } from '../shared/qasm.js'
+import { sampleData } from '../shared/sampling.js'
 import { sealable, sealCredential } from '../shared/seal.js'
-import { figureEvents, sourceRun } from '../adapters/dsh/web/figures.js'
+import { figureEvents, localRun, sourceRun } from '../adapters/dsh/web/figures.js'
 import { apply } from '../adapters/dsh/index.js'
 import { buildClient } from '../scripts/build-client.mjs'
 
@@ -62,10 +64,70 @@ test('a vendor key is sealed where it is typed, for QuPai alone', async () => {
   await assert.rejects(sealCredential(crypto.subtle, { x: jwk.x, y: jwk.y }, { provider: 'originq', tenant: ids.tenant, user: ids.user, secret }))
 })
 
-test('only an ideal sampling of code carries what a hardware run repeats', () => {
+const qasmOf = (body, n = 2) => 'OPENQASM 2.0;\ninclude "qelib1.inc";\nqreg q[' + n + '];\ncreg c[' + n + '];\n\n' + body + '\n'
+  + Array.from({ length: n }, (_, i) => 'measure q[' + i + '] -> c[' + i + '];\n').join('')
+const bellQasm = qasmOf('h q[0];\ncx q[0],q[1];')
+
+test('a local circuit becomes gate calls, or nothing when a processor could not repeat it', () => {
+  assert.equal(circuitCode(bellQasm), 'qc = QuantumCircuit()\nqc.h(0)\nqc.cx(0, 1)\nqc.measure_all()')
+  assert.equal(circuitCode(qasmOf('cu1(0.3) q[0],q[1];\nu1(1e-07) q[0];\nrz(-1.0471975511965976) q[1];\nbarrier q[0],q[1];')),
+    'qc = QuantumCircuit()\nqc.cp(0.3, 0, 1)\nqc.u1(1e-7, 0)\nqc.rz(-1.0471975511965976, 1)\nqc.barrier(0, 1)\nqc.measure_all()')
+  assert.ok(circuitCode(qasmOf('h q[5];', 6)))
+  for (const [why, text] of Object.entries({
+    'too wide': qasmOf('h q[0];', 7), 'an unknown gate': qasmOf('foo q[0];'), 'an inherited name': qasmOf('constructor q[0];'),
+    'an expression': qasmOf('rx(__import__("os")) q[0];'), 'a wire outside the register': qasmOf('h q[2];'), 'one wire twice': qasmOf('cx q[0],q[0];'),
+    'a missing angle': qasmOf('rx q[0];'), 'a gate definition': qasmOf('gate g a { h a; }\ng q[0];'), 'a condition': qasmOf('if(c==1) x q[0];'),
+    'a reset': qasmOf('reset q[0];'), 'a gate after a measurement': bellQasm + 'h q[0];\n', 'a qubit left out': bellQasm.replace('measure q[1] -> c[1];\n', ''),
+    'crossed bits': bellQasm.replace('-> c[0]', '-> c[1]'), 'a cut text': bellQasm.slice(0, -2), 'no text': undefined,
+  })) assert.equal(circuitCode(text), undefined, why)
+})
+
+test('a local card carries its circuit, seed and counts to a hardware run', () => {
+  const saved = { counts: { '00': 527, '11': 497 }, shots: 1024, seed: 7, num_qubits: 2, qasm: bellQasm }
+  const of = change => { const text = JSON.stringify({ ...saved, ...change }); return localRun(text, sampleData(text, 'local')) }
+  assert.deepEqual(of({}), { code: circuitCode(bellQasm), shots: 1024, seed: 7, counts: saved.counts })
+  for (const change of [{ qasm: undefined }, { seed: undefined }, { noise: 'depolarizing 1%' }, { truncated: true }, { counts: { '00': 1 } }]) {
+    assert.equal(of(change), undefined, JSON.stringify(change))
+  }
+})
+
+test('a local run goes on only when QuPai repeats the counts on its card', async t => {
+  let counts = { '11': 497, '00': 527 }
+  const event = (call, value) => 'id: 8\nevent: content_block_start\ndata: ' + JSON.stringify({ data: { type: 'content_block_start',
+    content_block: { type: 'tool_result', tool_use_id: call, content: JSON.stringify({ counts: value }) } } }) + '\n\n'
+  let request
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    const path = String(url).slice(origin.length)
+    if (path === '/v1/threads') return Response.json({ id: ids.thread }, { status: 201 })
+    if (path.endsWith('/tool-actions/source')) {
+      request = JSON.parse(init.body)
+      return Response.json({ id: ids.turn }, { status: 202 })
+    }
+    if (path === '/v1/turns/' + ids.turn) return Response.json({ status: 'succeeded' })
+    assert.equal(path, '/v1/turns/' + ids.turn + '/events')
+    assert.equal(init.redirect, 'error')
+    return new Response(event('source-other', { '00': 1024 }) + (counts ? event('source-' + request.request_id, counts) : ''))
+  })
+  const run = { code: circuitCode(bellQasm), shots: 1024, seed: 7, counts: { '00': 527, '11': 497 } }
+  const again = () => prepare(key, { provider: 'originq', run }, never)
+  assert.equal((await again()).call, 'source-' + request.request_id)
+  assert.deepEqual(request.arguments, { code: run.code, shots: 1024, seed: 7 })
+  for (const other of [{ '00': 526, '11': 498 }, { '00': 527 }, { '00': 527, '11': 496, '01': 1 }]) {
+    counts = other
+    await assert.rejects(again(), refused('differs'))
+  }
+  counts = undefined
+  await assert.rejects(again(), refused('unavailable'))
+  for (const bad of [[], {}, { '0x': 1 }, { '00': 0 }]) {
+    await assert.rejects(prepare(key, { provider: 'originq', run: { ...run, counts: bad } }, never), refused('refused'))
+  }
+})
+
+test('only an ideal sampling or an emulation of code carries what a hardware run repeats', () => {
   const args = { code: bell, shots: 1024, seed: 7, label: 'Bell', counts: { '00': 1 }, result_file: 'x.json' }
   assert.deepEqual(sourceRun('ideal', JSON.stringify(args)), { code: bell, shots: 1024, seed: 7 })
   assert.deepEqual(sourceRun('ideal', { code: bell, parameters: { theta: 0.5 } }), { code: bell, parameters: { theta: 0.5 } })
+  assert.deepEqual(sourceRun('emulated', { code: bell, shots: 1024, target: 'QZ01' }), { code: bell, shots: 1024 })
   for (const [mode, raw] of [['noisy', JSON.stringify(args)], ['circuit', JSON.stringify(args)], ['ideal', '{'], ['ideal', undefined],
     ['ideal', JSON.stringify({ qasm: 'OPENQASM 2.0;' })], ['ideal', JSON.stringify({ code: bell, qasm: 'x' })],
     ['ideal', JSON.stringify({ code: bell, shots: 0 })], ['ideal', JSON.stringify({ code: bell, seed: -1 })],

@@ -173,6 +173,29 @@ async function turnEnd(secret, turn, signal, limit = 90000) {
   }
 }
 
+// The counts of the simulation QuPai has just repeated, from the finished turn's record.
+async function repeated(secret, turn, call, signal) {
+  let text
+  try {
+    const response = await fetch(origin + '/v1/turns/' + turn + '/events', {
+      headers: { Authorization: 'Bearer ' + secret, Accept: 'text/event-stream' }, redirect: 'error', cache: 'no-store',
+      signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
+    })
+    if (response.status === 200) text = await response.text()
+  } catch { signal.throwIfAborted() }
+  for (const line of (text ?? '').split('\n')) {
+    if (!line.startsWith('data:')) continue
+    try {
+      const block = JSON.parse(line.slice(5)).data?.content_block
+      if (block?.type !== 'tool_result' || block.tool_use_id !== call) continue
+      const said = typeof block.content === 'string' ? block.content : block.content?.find(part => part?.type === 'text')?.text
+      const counts = JSON.parse(said).counts
+      if (record(counts)) return counts
+    } catch { /* not the result */ }
+  }
+  throw new HardwareError('unavailable')
+}
+
 // The simulation the page shows, run once more by QuPai in a conversation of the user's own with the same
 // circuit, shots and seed: QuPai keeps it as the result a hardware run is compared with. Nothing is sent to a
 // vendor here. The conversation is of the kind QuPai keeps a result action's turns in (action): the user's own
@@ -188,6 +211,9 @@ export async function prepare(secret, { provider, run, thread, title }, signal) 
     if (!items || items.length > 1024 || !items.every(([, value]) => Number.isFinite(value))) throw new HardwareError('refused')
     args.parameters = run.parameters
   }
+  // A local run's counts, at most the 64 outcomes of six qubits. The same circuit, shots and seed give the same ones.
+  const expected = run.counts === undefined ? undefined : record(run.counts) ? Object.entries(run.counts) : []
+  if (expected && (!expected.length || expected.length > 64 || !expected.every(([state, n]) => /^[01]{1,6}$/.test(state) && positive(n)))) throw new HardwareError('refused')
   if (thread === undefined) {
     const made = await ask(secret, 'POST', '/v1/threads', { ...product, title: typeof title === 'string' ? title.slice(0, 80) : '', kind: 'action' }, signal)
     // A QuPai that does not take a source from a plugin yet does not know the kind, and makes no conversation.
@@ -203,7 +229,12 @@ export async function prepare(secret, { provider, run, thread, title }, signal) 
   if (started.status === 404 || started.status === 405) throw new HardwareError('unsupported')
   if (started.status !== 202 || !uuid.test(String(started.data?.id))) throw refusal(started, secret)
   await turnEnd(secret, started.data.id, signal)
-  return { thread, turn: started.data.id, call: 'source-' + request }
+  const call = 'source-' + request
+  if (expected) {
+    const counts = Object.entries(await repeated(secret, started.data.id, call, signal)).filter(([, n]) => n)
+    if (counts.length !== expected.length || !counts.every(([state, n]) => run.counts[state] === n)) throw new HardwareError('differs')
+  }
+  return { thread, turn: started.data.id, call }
 }
 
 function previewOf(answer, secret) {

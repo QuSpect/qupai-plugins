@@ -1,6 +1,7 @@
 import { circuitFiles } from '../../../shared/figure-data.js'
 import { sampleData } from '../../../shared/sampling.js'
 import { liveData, rankingData } from '../../../shared/chip-data.js'
+import { circuitCode } from '../../../shared/qasm.js'
 
 const kindForTool = new Map([
   ['mcp__quspect__render_circuit_svg', 'circuit'],
@@ -12,9 +13,10 @@ const kindForTool = new Map([
 ])
 
 // What a run on a real processor would repeat: the circuit as code, with its shots, seed and bound parameters.
-// Only an ideal sampling of code is such a source. Anything else, or a call too large to carry, has no button.
+// An ideal sampling of code is such a source, and so is an emulated chip's: QuPai repeats it without noise. Anything
+// else, or a call too large to carry, has no button.
 export function sourceRun(mode, raw) {
-  if (mode !== 'ideal') return
+  if (mode !== 'ideal' && mode !== 'emulated') return
   let args = raw
   if (typeof raw === 'string') {
     if (raw.length > 98304) return
@@ -32,6 +34,16 @@ export function sourceRun(mode, raw) {
   return run
 }
 
+// The same for a run on this machine, from the circuit its script saved beside the counts. The counts go with it, so
+// that QuPai's repeat is known to be the circuit on the card before anything is compiled for a processor.
+export function localRun(text, sample) {
+  if (!sample || sample.noisy || sample.partial || sample.seed === undefined) return
+  let saved
+  try { saved = JSON.parse(text) } catch { return }
+  const code = circuitCode(saved.qasm)
+  if (code) return { code, shots: sample.shots, seed: sample.seed, counts: Object.fromEntries(sample.rows.filter(([, n]) => n)) }
+}
+
 // The figures of one result: one for a hosted tool, and the diagram, the counts and the ranking for a local run.
 function asFigures(mode, data) {
   if (!mode || data.message?.isError !== false) return []
@@ -41,7 +53,8 @@ function asFigures(mode, data) {
     if (mode === 'chips') return [liveData(meta.chips)].filter(Boolean)
     const files = circuitFiles(meta.files)
     const sample = mode === 'local' ? sampleData(meta.counts, mode) : null
-    return [files && { kind: 'circuit', files }, sample, mode === 'local' ? rankingData(meta.ranking) : null].filter(Boolean)
+    const run = localRun(meta.counts, sample)
+    return [files && { kind: 'circuit', files }, sample && { ...sample, ...(run ? { run } : {}) }, mode === 'local' ? rankingData(meta.ranking) : null].filter(Boolean)
   }
   const part = data.message.content?.[0]
   const sample = part?.type === 'text' ? sampleData(part.text, mode) : null

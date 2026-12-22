@@ -59,6 +59,8 @@ export function hardwareRuns(React, t, icon) {
       case 'vendor': return t('The devices of ' + name + ' cannot be read now. Try again later.', '暂时读不到 ' + name + ' 的设备列表，请稍后重试。')
       case 'clock': return t('This device’s clock is more than 5 minutes off. Set the time and save again.', '设备时钟与正确时间相差超过 5 分钟。请校准时间后再保存。')
       case 'source-failed': return t('QuPai could not repeat this simulation.', 'QuPai 没能重新运行这次模拟。') + more
+      case 'differs': return t('QuPai’s simulation of this circuit gave other counts than the card, so nothing was prepared for hardware. Run the circuit again on this machine.',
+        'QuPai 模拟这条线路得到的计数与卡片上的不一致，因此没有准备真机任务。请在本机重新运行这条线路。')
       case 'slow': return t('QuPai is taking too long to repeat this simulation. Try again later.', 'QuPai 重新运行这次模拟用时过长，请稍后重试。')
       case 'too-wide': return t('This circuit is wider than a run from here takes (6 qubits).', '这条线路超过了这里可以上真机的规模（6 个量子比特）。')
       case 'preview-refused': return t('The circuit did not compile for this device.', '线路没能编译到这台设备。') + more

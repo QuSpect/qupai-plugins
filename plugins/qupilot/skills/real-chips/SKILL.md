@@ -9,7 +9,7 @@ description: See which real quantum chips are online, their queue and calibratio
 
 真机运行通过 QuPai 到 LogicQubit 的超导芯片：用户在 QuPai 里为一把自己的密钥开启**芯片会话**，本机脚本在这个会话的
 芯片和量子比特上提交作业。QuPilot 的线上工具不提交真机作业；模型能发起的真机运行只走本技能的脚本。有的客户端在 6 个量子比特以内的
-理想采样完成后，回答下方另有「真机执行」按钮，由用户自己点击，用自己的厂商密钥在逻辑比特、Quafu、本源或天衍的
+理想采样或芯片仿真完成后，回答下方另有「真机执行」按钮，由用户自己点击，用自己的厂商密钥在逻辑比特、Quafu、本源或天衍的
 芯片上运行；模型不能点它；任务结束后，结果会随一条后台任务通知交给模型分析。其他情况下，这几家的芯片在 QuPai 网页里的对话中使用。
 
 ## 先选芯片
@@ -56,7 +56,7 @@ description: See which real quantum chips are online, their queue and calibratio
 ## 先仿真，再上真机
 
 1. 在本机用 QuSpect 得到理想 counts（`sandbox-sdk`）；下一步能做仿真时，仿真结果里已有理想 counts，可以省去这一步。用户要用
-   「真机执行」按钮时改用 `run_sampling`，按钮只跟着它出现。
+   「真机执行」按钮时，在计数文件里存上 `qasm` 和 `seed`（见 `sandbox-sdk`），按钮就出现在这次本机运行的下方。
 2. 芯片在 `list_device_emulators` 里时，用 `emulate_on_device` 在这台芯片的仿真上跑同一条线路，看
    `estimated_fidelity` 和噪声下的分布，告诉用户真机大概会得到什么。想知道损失主要来自哪种误差，或外推能挽回
    多少，按 quspect-api 的 `references/chip-noise-study.md` 做假设实验和噪声序列。
