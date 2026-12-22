@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { lstat, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
 import { privateFolder } from './storage.js'
+import { chipTable } from '../../shared/chip-text.js'
+import { chipCalibration, liveChips } from '../../shared/chips.js'
 import { localResult, localSummary } from '../../shared/local.js'
 import { sampleData } from '../../shared/sampling.js'
 import { tableText } from '../../shared/distribution.js'
@@ -76,5 +78,21 @@ export async function presentLocal(args, options) {
   const pages = []
   if (result.files) pages.push((await saveCircuit(result.files, options))[0])
   if (result.sample) pages.push((await saveSample(result.sample, result.counts, options))[0])
+  if (result.chips) {
+    pages.push((await save({ 'ranking.csv': chipTable(result.chips, ',') + '\n', 'ranking.json': result.ranking + '\n' }, { chips: result.chips }, options))[0])
+  }
   return reply('Local QuSpect run. Link the preview first, then briefly interpret the result.\n' + localSummary(result) + '\n' + pages.join('\n'))
+}
+
+// The chips as text, since what is online now has no use tomorrow, and each calibration as a file for the
+// ranking script on this machine.
+export async function presentChips(name, args, { secret, home, ranker, signal }) {
+  if (name === 'live_chips') return reply((await liveChips(secret, args, signal)).text + '\nShow the chips as a short table.')
+  const dir = join(privateFolder('results', home), randomUUID())
+  const write = async (file, text) => {
+    await mkdir(dir, { recursive: true, mode: 0o700 })
+    await writeFile(join(dir, file), text, { flag: 'wx', mode: 0o600 })
+    return join(dir, file)
+  }
+  return reply(await chipCalibration(secret, args, { write, ranker }, signal))
 }

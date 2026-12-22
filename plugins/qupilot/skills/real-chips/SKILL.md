@@ -1,14 +1,55 @@
 ---
 name: real-chips
-description: Run a circuit on LogicQubit's real superconducting chips through QuPai. The user opens a chip session in QuPai; a script on this machine sends the jobs.
+description: See which real quantum chips are online, their queue and calibration, find the best chip for a circuit, and run it on LogicQubit's real superconducting chips through QuPai, in a chip session the user opens.
 ---
 
-# 在真机上运行（LogicQubit 超导芯片）
+# 选真机，在真机上运行
 
-真机运行通过 QuPai 到 LogicQubit 的芯片：用户在 QuPai 里为一把自己的密钥开启**芯片会话**，本机脚本在这个会话的
+选芯片对各家厂商都适用，见下一节。
+
+真机运行通过 QuPai 到 LogicQubit 的超导芯片：用户在 QuPai 里为一把自己的密钥开启**芯片会话**，本机脚本在这个会话的
 芯片和量子比特上提交作业。QuPilot 的线上工具不提交真机作业；模型能发起的真机运行只走本技能的脚本。有的客户端在 6 个量子比特以内的
 理想采样完成后，回答下方另有「真机执行」按钮，由用户自己点击，用自己的厂商密钥在逻辑比特、Quafu、本源或天衍的
 芯片上运行；模型不能点它；任务结束后，结果会随一条后台任务通知交给模型分析。其他情况下，这几家的芯片在 QuPai 网页里的对话中使用。
+
+## 先选芯片
+
+用户问哪台芯片在线、要排多久、某条线路用哪台好时，按下面做。芯片的实时数据只有 QuPai 有，所以前两步用线上工具；
+排序是计算，在本机做。整个过程只读，不提交作业，不计费。
+
+1. `live_chips` 列出用户能用的真机：是否在线、量子比特数、排队任务数和厂商预计的等待时间。它用用户自己保存在
+   QuPai 的厂商密钥读取；没有密钥的厂商会注明，请用户本人在 QuPai 里保存，不要在对话里索取。
+2. 只问状态时到此为止。要为线路选芯片，就挑出在线、`largest_connected` 不小于线路比特数的芯片，用一次
+   `chip_calibration` 把它们当天的校准存成本机的 JSON 文件（最多 8 台）。同一个文件夹里还有排序脚本 `rank_chips.py`。
+3. 在工作目录写一个脚本，构建线路并调用它。`rank_chips.py` 不用打开、复制或改写：
+
+   ```python
+   import sys
+   from pathlib import Path
+
+   from quspect import QuantumCircuit
+
+   FOLDER = Path("<chip_calibration 给出的文件夹>")
+   sys.path.insert(0, str(FOLDER))
+   from rank_chips import rank_chips
+
+   qc = QuantumCircuit(name="ghz3").h(0).cx(0, 1).cx(1, 2).measure_all()
+   result = rank_chips(qc, sorted(FOLDER.glob("chip-*.json")))
+   for row in result["ranking"]:
+       print(row["chip"], row["estimated_fidelity"], row["two_qubit_gates"], row["physical_qubits"])
+   print(result["unplaced"])
+   ```
+
+   它把线路编译到每台芯片校准最好的几块区域，按门保真度和读出保真度估计整条线路的保真度，写出 `ranking.json`。
+4. `show_result(ranking="ranking.json")` 显示排序，再用一两句话给出建议。
+
+给建议时：
+
+- 估计值不含等待期间的退相干，深线路在真机上会更差。它用来比较芯片，不是对结果的承诺。
+- 相差一两个百分点不算差别，这时选排队短的。离线的芯片排在最后，只作参考。
+- `assumed` 大于 0，说明厂商没有公布其中几项数据，用了该芯片的中位数。`unplaced` 是放不下这条线路的芯片和原因。
+- 选中的芯片在 `list_device_emulators` 里时，可以接着做下一节的仿真。排序给出的 `physical_qubits` 就是开启芯片会话时
+  建议选的比特。逻辑比特以外的芯片不能用本技能的脚本运行，只能由用户在「真机执行」按钮或 QuPai 网页里运行。
 
 ## 先仿真，再上真机
 

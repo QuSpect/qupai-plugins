@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 import { origin } from './account.js'
+import { vendorNames } from './chip-data.js'
 
 // A run on a real quantum processor is started by the user, on a result they see, with their own key for the
 // vendor. No tool offers it to the model. QuPai compiles, sends and follows the run as it does for its own web
@@ -8,10 +9,10 @@ import { origin } from './account.js'
 //
 // Each vendor is registered here with its own behaviour. An id that is not listed is refused.
 export const vendors = Object.freeze({
-  logicqubit: { action: 'hardware-verification', named: false, name: { en: 'LogicalQubit', zh: '逻辑比特' } },
-  baqis: { action: 'hardware-verification-baqis', named: true, name: { en: 'BAQIS Quafu-SQC', zh: '北京量子院 夸父' }, block: 1024 },
-  originq: { action: 'hardware-verification-originq', named: true, name: { en: 'Origin Quantum', zh: '本源量子' }, corrected: true },
-  tianyan: { action: 'hardware-verification-tianyan', named: true, name: { en: 'Tianyan', zh: '天衍' }, corrected: true, unstoppable: true },
+  logicqubit: { action: 'hardware-verification', named: false, name: vendorNames.logicqubit },
+  baqis: { action: 'hardware-verification-baqis', named: true, name: vendorNames.baqis, block: 1024 },
+  originq: { action: 'hardware-verification-originq', named: true, name: vendorNames.originq, corrected: true },
+  tianyan: { action: 'hardware-verification-tianyan', named: true, name: vendorNames.tianyan, corrected: true, unstoppable: true },
 })
 const sourceTool = 'quspect.run_sampling'
 const product = { product_id: 'qupilot', agent_id: 'pilot' }
@@ -42,7 +43,7 @@ function id(value) {
   return value
 }
 
-async function ask(secret, method, path, body, signal, { base = origin, bearer = secret } = {}) {
+export async function ask(secret, method, path, body, signal, { base = origin, bearer = secret } = {}) {
   let response
   try {
     response = await fetch(base + path, {
@@ -60,7 +61,7 @@ async function ask(secret, method, path, body, signal, { base = origin, bearer =
   return { status: response.status, data }
 }
 
-function refusal({ status, data }, secret) {
+export function refusal({ status, data }, secret) {
   const type = typeof data?.type === 'string' ? data.type : ''
   if (status === 401) return new HardwareError('signed-out')
   if (status === 402) return new HardwareError('credit')
@@ -124,8 +125,8 @@ export async function saveKey(secret, { provider, sealed }, signal) {
   return { vendor: vendorView(provider, answer.data) }
 }
 
-const deviceBase = origin + '/qdev-api'
-async function deviceToken(secret, signal) {
+export const deviceBase = origin + '/qdev-api'
+export async function deviceToken(secret, signal) {
   const answer = await ask(secret, 'POST', '/v1/subsystem-tokens', { audience: 'qupai-device-catalog' }, signal)
   if (answer.status !== 201 || typeof answer.data?.token !== 'string') throw refusal(answer, secret)
   return answer.data.token

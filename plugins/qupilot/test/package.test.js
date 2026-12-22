@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import test from 'node:test'
 import { buildClient } from '../scripts/build-client.mjs'
 import { allowed } from '../shared/quspect.js'
+import { chipTools } from '../shared/chips.js'
 import pkg from '../package.json' with { type: 'json' }
 
 const root = new URL('../', import.meta.url)
@@ -92,7 +93,7 @@ test('every skill runs on this machine first and never asks for a sign-in to do 
   }
   // Each hosted tool has its local equal in one table, or says that this machine has none.
   const table = text('skills/sandbox-sdk/references/local-tools.md')
-  for (const name of allowed) assert.ok(table.includes('`' + name + '`'), name)
+  for (const name of [...allowed, ...chipTools.map(tool => tool.name)]) assert.ok(table.includes('`' + name + '`'), name)
 })
 
 test('all 74 algorithm references are indexed once', () => {

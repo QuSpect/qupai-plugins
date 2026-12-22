@@ -29,8 +29,12 @@
     .interval{position:absolute;top:4px;height:11px;border-inline:2px solid var(--ink)}
     .interval:before{content:"";display:block;border-top:2px solid var(--ink);margin:4px 0}
     tbody tr:nth-child(odd){background:var(--canvas)}
+    tbody th{position:static;text-align:left;background:none;color:var(--ink)}tbody th small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+    .state:before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;border:1.5px solid var(--muted)}.state[data-online=true]:before{background:#16a34a;border-color:#16a34a}
+    .chips td{font-family:inherit}.chips .track{background:var(--tint);border-radius:2px 5px 5px 2px;min-width:70px}.chips tbody th{white-space:normal;overflow-wrap:anywhere;min-width:96px}.chips tr[data-online=false] .bar{background:var(--muted);opacity:.5}
     footer{margin:14px 0;color:var(--muted);font-size:13px}
     @media(prefers-color-scheme:dark){:root{--ink:#e9f2ff;--paper:#172334;--canvas:#101925;--muted:#afc2d9;--edge:#35465c;--tint:#253c57;--bar:#54a5ff}}
+    @media(max-width:760px){.chips .more{display:none}}
     @media(max-width:560px){main{margin:3vh auto}td,th{padding:7px 4px;font-size:12px}a,button{padding:6px 8px}}
   </style>
 </head>
@@ -90,6 +94,44 @@
     window.addEventListener('resize', () => setScale(zoom))
     setScale(100)
     select('footer').textContent = tr('Zoom or scroll to inspect gates. Exports are in the same folder.', '缩放或滚动查看各个量子门。导出文件保存在同一目录。')
+  } else if (data.chips) {
+    const { rows, left, circuit, qubits, version } = data.chips
+    select('h1').textContent = tr('Best chip', '最合适的芯片') + (circuit ? ' · ' + circuit : '')
+    const read = rows.map(row => row.read).filter(Boolean).sort()[0]
+    select('#info').textContent = [tr('Local run', '本机运行') + (version ? ' · QuSpect ' + version : ''), qubits == null ? null : qubits + tr(' qubits', ' 个量子比特'),
+      read ? tr('Chips read ', '芯片读取于 ') + new Date(read).toLocaleString() : null].filter(Boolean).join(' · ')
+    const table = add(view, 'table')
+    table.className = 'chips'
+    const head = add(add(table, 'thead'), 'tr')
+    for (const text of [tr('Chip', '芯片'), tr('Estimated fidelity', '估计保真度'), '', tr('CZ gates', 'CZ 门'), tr('State', '状态'), tr('Queue', '排队'), tr('Calibrated', '校准日期'), tr('Qubits used', '所用量子比特')]) add(head, 'th', text)
+    head.children[1].style.textAlign = 'left'
+    // On a narrow page the estimate, the state and the queue stay.
+    const more = cell => cell.classList.add('more')
+    for (const i of [3, 6, 7]) more(head.children[i])
+    const body = add(table, 'tbody')
+    for (const row of rows) {
+      const line = add(body, 'tr')
+      line.dataset.online = String(row.online)
+      const name = add(line, 'th', row.target)
+      add(name, 'small', tr(row.vendor.en, row.vendor.zh))
+      const track = add(add(line, 'td'), 'div')
+      track.className = 'track'
+      const bar = add(track, 'div')
+      bar.className = 'bar'
+      bar.style.width = 100 * row.fidelity + '%'
+      bar.title = row.chip + ' · ' + chipPercent(row.fidelity)
+      add(line, 'td', chipPercent(row.fidelity) + (row.assumed ? ' *' : ''))
+      more(add(line, 'td', row.gates))
+      const state = add(add(line, 'td'), 'span', chipState(row, tr))
+      state.className = 'state'
+      state.dataset.online = String(row.online)
+      add(line, 'td', chipQueue(row, tr))
+      more(add(line, 'td', row.day ?? '–'))
+      more(add(line, 'td', row.placed.length > 8 ? row.placed.slice(0, 8).join(', ') + ' …' : row.placed.join(', ')))
+    }
+    select('footer').textContent = tr('Estimated from the published gate and readout fidelities. Decay while a qubit waits is not counted.', '按厂商公布的门保真度和读出保真度估计，不含等待期间的退相干。')
+      + (rows.some(row => row.assumed) ? tr(' * A missing figure took the chip’s median.', ' * 缺少的数据用该芯片的中位数代替。') : '')
+      + left.map(item => ' ' + tr('Not ranked: ', '未排序：') + item.chip + ' · ' + item.reason + '.').join('')
   } else {
     const { rows, shots, total, partial, noisy, method, seed, label, circuit, chip, local } = data.sample
     const title = chip ? tr('Emulated chip · ', '芯片仿真 · ') + chip.name

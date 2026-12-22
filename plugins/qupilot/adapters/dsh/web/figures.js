@@ -1,5 +1,6 @@
 import { circuitFiles } from '../../../shared/figure-data.js'
 import { sampleData } from '../../../shared/sampling.js'
+import { liveData, rankingData } from '../../../shared/chip-data.js'
 
 const kindForTool = new Map([
   ['mcp__quspect__render_circuit_svg', 'circuit'],
@@ -7,6 +8,7 @@ const kindForTool = new Map([
   ['mcp__quspect__run_noisy_sampling', 'noisy'],
   ['mcp__quspect__emulate_on_device', 'emulated'],
   ['mcp__quspect__show_result', 'local'],
+  ['mcp__quspect__live_chips', 'chips'],
 ])
 
 // What a run on a real processor would repeat: the circuit as code, with its shots, seed and bound parameters.
@@ -30,15 +32,16 @@ export function sourceRun(mode, raw) {
   return run
 }
 
-// The figures of one result: one for a hosted tool, and the diagram, the counts or both for a local run.
+// The figures of one result: one for a hosted tool, and the diagram, the counts and the ranking for a local run.
 function asFigures(mode, data) {
   if (!mode || data.message?.isError !== false) return []
-  if (mode === 'circuit' || mode === 'local') {
+  if (mode === 'circuit' || mode === 'local' || mode === 'chips') {
     const meta = data.meta?.quspect
     if (meta?.version !== 1 || meta.kind !== mode) return []
+    if (mode === 'chips') return [liveData(meta.chips)].filter(Boolean)
     const files = circuitFiles(meta.files)
     const sample = mode === 'local' ? sampleData(meta.counts, mode) : null
-    return [files && { kind: 'circuit', files }, sample].filter(Boolean)
+    return [files && { kind: 'circuit', files }, sample, mode === 'local' ? rankingData(meta.ranking) : null].filter(Boolean)
   }
   const part = data.message.content?.[0]
   const sample = part?.type === 'text' ? sampleData(part.text, mode) : null

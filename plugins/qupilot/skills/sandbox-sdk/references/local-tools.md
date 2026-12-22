@@ -22,7 +22,8 @@
 | `vqe_optimize`、`expectation_gradient` | 下文的 `vqe`，更多见 `references/variational.md` |
 | `solve_qubo`、`solve_ising` | 下文的 `solve_qubo`、`solve_ising`，建模层见 `references/optimization.md` |
 | `check_distribution`、`compare_distributions` | `compare_results(a, b)` 画对比图。TVD 按下文算，并同时报告 shots |
-| `list_device_emulators`、`emulate_on_device` | **本机没有**：芯片的校准数据在 QuPai |
+| `list_device_emulators`、`emulate_on_device` | **本机没有**：仿真在 QuPai |
+| `live_chips`、`chip_calibration` | **本机没有**：芯片的实时状态和校准来自 QuPai。选芯片的计算在本机，见 real-chips 技能 |
 
 ## VQE 与 QAOA
 

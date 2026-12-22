@@ -69,6 +69,7 @@ for (const host of [codex, claude]) {
     const skills = readdirSync(join(root, 'skills'))
     assert.equal(skills.length, 8)
     assert.equal(readdirSync(join(root, 'skills/algorithm-index/references')).filter(p => p.endsWith('.md')).length, 74)
+    assert.equal(read(join(root, 'skills/real-chips/scripts/rank_chips.py')), read('skills/real-chips/scripts/rank_chips.py'))
     for (const skill of skills) {
       const text = read(join(root, 'skills', skill, 'SKILL.md'))
       assert.ok(text.startsWith('---\nname: ' + skill + '\n'))

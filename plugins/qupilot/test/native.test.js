@@ -168,8 +168,8 @@ for (const target of ['codex','claude']) {
     assert.equal(fx.requests.length, 0)
     credentials.commit(grant)
     const { tools } = await client.listTools({})
-    assert.equal(tools.length, 25)
-    assert.equal(tools[0].name, 'show_result')
+    assert.equal(tools.length, 27)
+    assert.deepEqual(tools.slice(0, 3).map(t => t.name), ['show_result', 'live_chips', 'chip_calibration'])
     assert.deepEqual(Object.keys(tools.find(t => t.name === 'run_sampling').inputSchema.properties), ['code'])
     assert.ok(!JSON.stringify(tools).includes(key))
     assert.ok((await call('unreviewed')).isError)
@@ -193,7 +193,7 @@ test('signed out names the local run, and QUPAI_API_KEY connects without a store
   assert.equal(fx.requests.length, 0)
   process.env.QUPAI_API_KEY = key
   assert.match(await manageAccount('status', 'claude', { credentials }), /24 QuSpect tools\. Connected by QUPAI_API_KEY\./)
-  assert.equal((await client.listTools({})).tools.length, 25)
+  assert.equal((await client.listTools({})).tools.length, 27)
   assert.equal(credentials.readRecord(account), undefined)
   assert.match(await manageAccount('logout', 'claude', { credentials }), /QUPAI_API_KEY is set here/)
   delete process.env.QUPAI_API_KEY
