@@ -6,9 +6,9 @@
 - `run_sampling(code 或 qasm, shots, seed?, parameters?, label?)` — 理想采样,拿 counts。**答前用它验证输出分布符合预期**(如 Grover 应集中在目标态)。`code` 和 `qasm` 二选一。`counts` 只留最高频的 4096 种结果,并列的按 seed 取舍:`distinct_outcomes` 是真实种数,`truncated` 为真时 counts 之和小于 shots,`check_distribution` / `compare_distributions` 会拒绝,先减 shots 或比特,或比较至多 12 比特的边缘分布。超过 12 比特且恰好 4096 个键的输入看上去就是截断结果,`truncated` 为假时要把这次运行的 shots 一起传给这两个工具才放行。
 - `run_noisy_sampling(code, ...)` 用于有噪声信道的线路。可用 `montecarlo`(至多 20 比特)或精确的 `density`(至多 11 比特)。
   仅接受 `code`。
-- `list_device_emulators()` / `emulate_on_device(device, code 或 qasm, shots?, seed?, parameters?, label?, noise_scale?, calibration_overrides?)` — 在真机的仿真上跑线路:
-  按真机提交时的布局编译，再用芯片公布的门、CZ 和读出保真度及 T1/T2 模拟。`device` 取前者列出的名字(如
-  `logicqubit/QZ01-repetition_code`)。编译后至多 20 比特。返回 counts、`physical_qubits`、`compiled`(脉冲数、CZ 数、
+- `list_device_emulators()` / `emulate_on_device(device, code 或 qasm, shots?, seed?, parameters?, label?, noise_scale?, calibration_overrides?)` — 在仿真芯片上跑线路:
+  按真机提交时的布局编译，再用芯片的门、CZ 和读出保真度及 T1/T2 模拟。`device` 取前者列出的名字(如
+  `quspect/example-16`)。`example` 为 true 的是虚构的示例芯片，误差取常见水平，不代表任何真机，回答里要说明。编译后至多 20 比特。返回 counts、`physical_qubits`、`compiled`(脉冲数、CZ 数、
   `duration_ns`)、`estimated_fidelity`、`device.calibrated_at`。这是仿真，不是真机结果。
   `noise_scale`(0 到 100，默认 1)把每项误差乘以该倍数；`calibration_overrides` 给整块芯片换假设值(`t1_us`、`t2_us`、
   `single_qubit_fidelity`、`cz_fidelity`、`readout_fidelity_0`、`readout_fidelity_1`)。用了任一个，结果里

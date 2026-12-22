@@ -4,7 +4,7 @@ description: Read before writing or checking QuSpect circuits, gates, measuremen
 ---
 
 **默认在本机运行，是否登录 QuPai 都一样**：按 `sandbox-sdk` 写脚本，用 `show_result` 展示。本技能讲门集、比特序，以及线上工具
-`code` 的写法。线上工具（下文用短名）用于真机仿真，或本机不能运行 QuSpect、用户要求用 QuPai 时。这时用户同时要画图和采样，
+`code` 的写法。线上工具（下文用短名）用于芯片仿真，或本机不能运行 QuSpect、用户要求用 QuPai 时。这时用户同时要画图和采样，
 就对同一条线路先调用 `render_circuit_svg`，再调用 `run_sampling`，先展示结果再简要解读。
 只有要用线上工具时，才引导用户在客户端指定的入口完成 QuPai 授权。不要在对话中索取或读取密钥、密码或授权码。
 引用文件的相对路径从本技能所在的目录起算。
@@ -51,19 +51,20 @@ for i in range(3):
 也在"任意 `.属性`"之列,一律被拒**(报 `attribute 'append' is not allowed`);要攒列表
 用推导式或 `xs = xs + [v]`。源码上限 32KB、300 有效行(空行与纯注释行不计)、2000 个语法树节点;门多时用循环配角度列表,不要一行一个门。
 
-## 真机仿真
+## 芯片仿真
 
-`list_device_emulators` 列出可仿真的真机，每台带校准日期和 T1、T2、单比特、CZ、读出保真度的中位数。
-`emulate_on_device(device, code 或 qasm, shots?, seed?)` 按真机提交时的布局编译线路，再用这台芯片公布的
+`list_device_emulators` 列出可仿真的芯片，每台带 T1、T2、单比特、CZ、读出保真度的中位数。`example` 为 true 的是虚构的
+示例芯片：误差取常见水平，不是真机，回答里要说明，也不要由它推断任何真机。
+`emulate_on_device(device, code 或 qasm, shots?, seed?)` 按真机提交时的布局编译线路，再用这台芯片的
 门保真度、等待时的 T1/T2 衰减和读出误差模拟，返回与 `run_sampling` 相同的 counts，以及用到的物理比特、
-脉冲和 CZ 数、芯片上的时长和 `estimated_fidelity`。线路里不要写噪声信道。结果是仿真，不是真机运行，
-要写明校准日期。结果里的 `ideal` 是同一条线路、同样 shots 和 seed 的无噪声 counts，卡片会把两者并排画出，不必再单独采样。
+脉冲和 CZ 数、芯片上的时长和 `estimated_fidelity`。线路里不要写噪声信道。结果是仿真，不是真机运行；
+有校准日期时要写明。结果里的 `ideal` 是同一条线路、同样 shots 和 seed 的无噪声 counts，卡片会把两者并排画出，不必再单独采样。
 没有 `ideal` 时用 `run_sampling` 得到；需要距离指标时用 `compare_distributions`。
 
 要改变芯片的噪声，线路不动，用工具的两个参数（参数表里有时才可用）：`noise_scale` 把芯片的每一项误差乘以这个
 倍数（0 无噪声，1 为校准状态，2 为两倍误差，至多 100）；`calibration_overrides` 给整块芯片的每个比特或耦合器
 换一个假设值，可用 `t1_us`、`t2_us`、`single_qubit_fidelity`、`cz_fidelity`、`readout_fidelity_0`、
-`readout_fidelity_1`。先换值，再乘倍数；布局仍按公布的校准。这样的结果 `as_calibrated` 为 false，不是芯片校准
+`readout_fidelity_1`。先换值，再乘倍数；布局不变。这样的结果 `as_calibrated` 为 false，不是芯片校准
 状态下的结果，报告时写明改了什么。找主要误差来源或做零噪声外推时，读 `references/chip-noise-study.md`。
 
 ## 线上服务的范围

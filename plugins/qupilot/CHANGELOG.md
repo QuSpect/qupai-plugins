@@ -2,6 +2,17 @@
 
 All notable changes to QuPilot (`@quspect/qupilot`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org).
 
+## 0.1.19 (2026-12-21)
+
+### Changed
+
+- The emulated chip is an example: made up, 16 qubits, with error rates that are typical today. It is not a real device and describes no vendor's chip. The card and the preview page say **Example chip, emulated**, the model is told to say so, and the first two questions now ask about today's chips instead of a real one. QuPai's service supplies the chip, so earlier versions of QuPilot run the same example and show its name, "Example chip, 16 qubits", under their old label.
+- A run on the example chip whose noise was scaled or overridden says **Noise changed**: an example has no calibration to differ from.
+
+### Unchanged
+
+- `live_chips`, `chip_calibration` and **Run on hardware** still use the user's own vendor keys and those vendors' own chips.
+
 ## 0.1.18 (2026-12-21)
 
 ### Added
@@ -89,7 +100,7 @@ All notable changes to QuPilot (`@quspect/qupilot`) are recorded here. The forma
 ### Added
 
 - A `real-chips` skill runs a circuit on LogicQubit's real chips: the user opens a chip session for one of their keys in QuPai, and a QuSpect script on this machine sends the job there through QuPai, on the session's chip and qubits. The model compares the result with the ideal and the emulated counts. QuPilot's own tools still start no hardware job.
-- Two hosted tools emulate a real quantum chip from the calibration its cloud published: `list_device_emulators` names the chips, with when each was calibrated, and `emulate_on_device` compiles a circuit for one as a real submission would be placed, then simulates it with that chip's gate and CZ fidelities, T1/T2 decay and readout errors. The first chip is LogicQubit's QZ01 (17 qubits). An emulated run gets the same measurement chart as a sampling run. It is still a simulation.
+- Two hosted tools emulate a real quantum chip from the calibration its cloud published: `list_device_emulators` names the chips, with when each was calibrated, and `emulate_on_device` compiles a circuit for one as a real submission would be placed, then simulates it with that chip's gate and CZ fidelities, T1/T2 decay and readout errors. An emulated run gets the same measurement chart as a sampling run. It is still a simulation.
 
 ### Changed
 

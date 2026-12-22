@@ -1,7 +1,7 @@
 import { figureEvents } from './figures.js'
 import { distribution, tableText } from '../../../shared/distribution.js'
 import { chipAge, chipDates, chipPercent, chipQueue, chipState, chipTable } from '../../../shared/chip-text.js'
-import { dotGrid, isMistake, ofHundred, versusWords } from '../../../shared/versus.js'
+import { chipLine, chipTitle, chipUnder, dotGrid, isMistake, ofHundred, versusWords } from '../../../shared/versus.js'
 import { hardwareRuns } from './hardware-view.js'
 
 const icons = {
@@ -219,7 +219,7 @@ export function registerFigures(ctx, React, css) {
     return h('div', { className: 'qs-versus' },
       h('div', { className: 'qs-sides' },
         side(t('Perfect computer', '完美计算机'), t('Simulated without noise', '无噪声模拟'), ofHundred(v.perfect, v.total), words.perfect),
-        side(t('Real chip, emulated', '真实芯片（仿真）'), chip.name + (chip.changed ? t(' · not as calibrated', ' · 非校准状态') : ''), ofHundred(v.right, v.shots), words.chip)),
+        side(chipTitle(chip, t), chipUnder(chip, t), ofHundred(v.right, v.shots), words.chip)),
       h('p', { className: 'qs-note' }, t('One dot is 1 in 100 runs. ', '一个点代表百分之一的运行次数。') + words.meaning))
   }
 
@@ -249,11 +249,11 @@ export function registerFigures(ctx, React, css) {
     const chip = data.chip
     const facts = [
       data.local ? t('Local run', '本机运行') + (data.local.version ? ' · QuSpect ' + data.local.version : '') : null,
-      chip ? t('Emulated chip · ', '芯片仿真 · ') + chip.name
+      chip ? chipLine(chip, t)
         : data.noisy ? t('Noisy simulation', '含噪模拟') + (data.method ? ' · ' + data.method : '')
           : data.local ? null : t('Ideal simulation','理想模拟'),
       chip?.day ? t('Calibrated ', '校准于 ') + chip.day : null,
-      chip?.changed ? t('Not as calibrated', '非校准状态')
+      chip?.changed ? (chip.example ? t('Noise changed', '噪声已改') : t('Not as calibrated', '非校准状态'))
         + (chip.scale !== 1 ? t(' · noise ×', ' · 噪声 ×') + chip.scale : '')
         + chip.overrides.map(([key, n]) => ' · ' + key + ' ' + n).join('') : null,
       chip?.fidelity != null ? t('Estimated fidelity ', '估计保真度 ') + percent(chip.fidelity) : null,

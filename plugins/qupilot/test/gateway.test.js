@@ -430,7 +430,7 @@ test('hosted tools with a local equal say that they are the fallback, and a chip
   assert.match(loaded.get('inspect_circuit').description, /^For when QuSpect cannot run on this machine/)
   for (const name of ['emulate_on_device', 'list_device_emulators']) assert.equal(loaded.get(name).description, name)
   const loader = tools.get('mcp__quspect__load_tools')
-  assert.match(loader.description, /emulate a real chip/)
+  assert.match(loader.description, /emulate a chip with its errors/)
   assert.match(loader.description, /run QuSpect on this machine and call mcp__quspect__show_result/)
   assert.match(loader.guidance.text, /Run on this machine first/)
 })

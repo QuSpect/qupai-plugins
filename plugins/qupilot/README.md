@@ -8,7 +8,7 @@
 QuPilot brings quantum circuit design, simulation and optimization with [QuSpect](https://pypi.org/project/quspect/) to **DeepSeek Harness (DSH) Web, Codex and Claude Code**. You keep the model and the conversation of the client you already use.
 
 - **Runs on your machine first.** The model writes QuSpect code and runs the open-source SDK on your own computer, signed in or not. No account is needed.
-- **QuPai for what your machine cannot do.** A QuPai sign-in adds the real chips as they are now (online, queue, calibration), and 24 reviewed QuSpect tools: emulation of a real chip from its published calibration, the way to a run on a real processor, and drawing, sampling, compilation and optimization for a machine that cannot run Python.
+- **QuPai for what your machine cannot do.** A QuPai sign-in adds the real chips as they are now (online, queue, calibration), and 24 reviewed QuSpect tools: emulation of an example chip with typical error rates, the way to a run on a real processor, and drawing, sampling, compilation and optimization for a machine that cannot run Python.
 - **Skills for the model.** Eight skills cover the circuit API, standard circuits, VQE and QAOA, QUBO and Ising models, Max-Cut, local SDK use, choosing and using a real chip, and an index of 74 quantum algorithms.
 - **Results you can read.** Local and hosted runs look the same: circuit and measurement cards in the DSH conversation, offline preview pages in Codex and Claude Code.
 
@@ -46,11 +46,11 @@ Signed in to QuPai, ask one of these. No quantum background is needed. In DeepSe
 
 | Ask | Your computer alone | With QuPai |
 | --- | --- | --- |
-| 5 quantum coins are linked so that they always land the same way. How often would a real quantum computer get that wrong? | Never: it can only play a perfect quantum computer | About 1 time in 10 on the chip we tried, with every wrong result shown |
-| Hide the secret code 10110 and let a quantum computer find it in one try. How often would a real chip get it right? | Always | 8 to 9 times in 10, depending on how the circuit is built |
+| 5 quantum coins are linked so that they always land the same way. How often would today’s quantum computers get that wrong? | Never: it can only play a perfect quantum computer | About 1 time in 10 on an example chip, with every wrong result shown |
+| Hide the secret code 10110 and let a quantum computer find it in one try. How often would today’s chips get it right? | Always | About 9 times in 10 on an example chip, depending on how the circuit is built |
 | Which real quantum computers can I use right now, and how long is the wait? | It cannot know | The chips online now, with their queues. Needs your own key for a chip vendor, saved in QuPai |
 
-The first two answers show a perfect computer and the chip side by side, a hundred dots each, with the wrong runs in red. They come from an emulator that uses the chip's published calibration. No chip is used and nothing is charged by a vendor.
+The first two answers show a perfect computer and the chip side by side, a hundred dots each, with the wrong runs in red. The chip is an example of 16 qubits, made up with error rates that are typical today. It is not a real device, and no vendor's chip is used or described.
 
 For a circuit of your own, on your machine and with no sign-in:
 
@@ -60,11 +60,11 @@ For a circuit of your own, on your machine and with no sign-in:
 
 On an ideal simulator only 00 and 11 appear at first. After the X gate the two bits always differ. Counts in one basis alone cannot establish entanglement.
 
-Signed in, see what a real chip would do to a circuit before you spend a hardware run on it:
+Signed in, see what a chip's errors do to a circuit before you spend a hardware run on it:
 
-> Run a 5-qubit GHZ circuit on the emulator of LogicQubit's QZ01 with 4,000 shots and seed 7, beside the ideal result. Which of the chip's errors costs the most? Then run a noise series and extrapolate to zero noise.
+> Run a 5-qubit GHZ circuit on the emulated example chip with 4,000 shots and seed 7, beside the ideal result. Which of the chip's errors costs the most? Then run a noise series and extrapolate to zero noise.
 
-The model emulates the circuit with the chip's published calibration beside the ideal result, repeats the run with one kind of error improved at a time (CZ, readout, coherence), and scales the chip's noise up to extrapolate back to none. Every one of these is a simulation: a card names the chip and its calibration day, and says **Not as calibrated** with what was changed on any run whose noise was scaled or overridden. Changing the noise needs a QuPai whose QuSpect tools are 0.15.0 or later; on an earlier one the emulator runs the chip as calibrated only.
+The model emulates the circuit on the example chip beside the ideal result, repeats the run with one kind of error improved at a time (CZ, readout, coherence), and scales the chip's noise up to extrapolate back to none. Every one of these is a simulation: a card names the example chip, and says **Noise changed** with what was changed on any run whose noise was scaled or overridden. Changing the noise needs a QuPai whose QuSpect tools are 0.15.0 or later; on an earlier one the emulator runs the chip as it is only.
 
 Signed in, with your own key for a chip vendor saved in QuPai, find the chip for a circuit:
 
@@ -78,7 +78,7 @@ QuPilot needs no QuPai account, and a calculation your machine can do stays on i
 
 - With `uv` installed, nothing is added to your Python environment. Otherwise the model installs `quspect` with pip.
 - A local run saves its diagram as an SVG file and its counts as a JSON file in the workspace. The `show_result` tool reads them and shows the same cards or pages as a hosted run, marked **Local run**. It runs on your machine and needs no sign-in.
-- The model turns to QuPai's tools in four cases: to see the real chips as they are now, to emulate one, to prepare a run on one, and when your machine cannot run the calculation. You can also ask for QuPai by name.
+- The model turns to QuPai's tools in four cases: to see the real chips as they are now, to emulate a chip's errors, to prepare a run on a real chip, and when your machine cannot run the calculation. You can also ask for QuPai by name.
 
 ## Connect to QuPai
 
@@ -174,7 +174,7 @@ You may leave the page while a task is queued: QuPai follows it and the result i
 
 ## Limits
 
-- The hosted tools are simulation, the device emulator too: it reproduces a real chip's published noise. QuPilot's tools start no hardware job. A run on a real quantum processor is yours to start: in DeepSeek Harness with [Run on hardware](#run-on-hardware), or on LogicQubit's chips with a script on your machine, within a chip session you open in QuPai (the `real-chips` skill).
+- The hosted tools are simulation, the device emulator too: its chip is a made-up example with typical error rates, so its results say nothing about any vendor's chip. QuPilot's tools start no hardware job. A run on a real quantum processor is yours to start: in DeepSeek Harness with [Run on hardware](#run-on-hardware), or on LogicQubit's chips with a script on your machine, within a chip session you open in QuPai (the `real-chips` skill).
 - Hosted sampling supports up to 20 qubits (11 for exact density-matrix noise) and the variational tools up to 23, each call within 35 seconds. A local run is limited by your machine's memory and time.
 - QuPilot recognizes 24 reviewed QuSpect tools, and adds two that read the vendors' chips. Which of them are available depends on the service and on your access.
 
@@ -209,10 +209,10 @@ npm test
 npm pack
 ```
 
-`npm pack` builds `client.js` for DSH and `dist/` for Codex and Claude Code, and writes `quspect-qupilot-0.1.18.tgz`. To try that archive before a release:
+`npm pack` builds `client.js` for DSH and `dist/` for Codex and Claude Code, and writes `quspect-qupilot-0.1.19.tgz`. To try that archive before a release:
 
 ```sh
-archive="$PWD/quspect-qupilot-0.1.18.tgz"
+archive="$PWD/quspect-qupilot-0.1.19.tgz"
 
 # DSH Web, in a clean profile
 dsh plugin --profile web add "$archive"

@@ -167,7 +167,7 @@ test('only an ideal sampling or an emulation of code carries what a hardware run
   const args = { code: bell, shots: 1024, seed: 7, label: 'Bell', counts: { '00': 1 }, result_file: 'x.json' }
   assert.deepEqual(sourceRun('ideal', JSON.stringify(args)), { code: bell, shots: 1024, seed: 7 })
   assert.deepEqual(sourceRun('ideal', { code: bell, parameters: { theta: 0.5 } }), { code: bell, parameters: { theta: 0.5 } })
-  assert.deepEqual(sourceRun('emulated', { code: bell, shots: 1024, target: 'QZ01' }), { code: bell, shots: 1024 })
+  assert.deepEqual(sourceRun('emulated', { code: bell, shots: 1024, target: 'Demo-1' }), { code: bell, shots: 1024 })
   for (const [mode, raw] of [['noisy', JSON.stringify(args)], ['circuit', JSON.stringify(args)], ['ideal', '{'], ['ideal', undefined],
     ['ideal', JSON.stringify({ qasm: 'OPENQASM 2.0;' })], ['ideal', JSON.stringify({ code: bell, qasm: 'x' })],
     ['ideal', JSON.stringify({ code: bell, shots: 0 })], ['ideal', JSON.stringify({ code: bell, seed: -1 })],
@@ -300,8 +300,8 @@ test('a run is prepared, previewed, confirmed and followed through the result ac
     arguments: { target: 'WK_C180', shots: 1000, layout_mode: 'auto', qids: [], provider: 'originq' } })
   assert.deepEqual(plan, { preview: 'pv-1', target: 'WK_C180', shots: 1024, qids: [10, 11], swaps: 0, paid: true, readout: 'Corrected by the vendor.' })
   // LogicQubit's action is the one that names no provider.
-  await preview(key, { provider: 'logicqubit', ...source, target: 'QZ01', shots: 100 }, never)
-  assert.deepEqual(seen.at(-1).body.arguments, { target: 'QZ01', shots: 100, layout_mode: 'auto', qids: [] })
+  await preview(key, { provider: 'logicqubit', ...source, target: 'Demo-1', shots: 100 }, never)
+  assert.deepEqual(seen.at(-1).body.arguments, { target: 'Demo-1', shots: 100, layout_mode: 'auto', qids: [] })
   assert.equal(seen.at(-1).body.action_id, 'hardware-verification')
   preview_ = [200, { isError: true, content: [{ type: 'text', text: 'The device is offline.' }] }]
   await assert.rejects(preview(key, { provider: 'originq', ...source, target: 'WK_C180', shots: 1000 }, never),

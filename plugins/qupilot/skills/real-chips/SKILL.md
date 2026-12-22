@@ -98,7 +98,7 @@ for line in Path(".env").read_text().splitlines():  # 用户填写的两行；�
 from quspect import QuantumCircuit
 from quspect.backends.logicalqubit import LogicalQubitProvider
 
-CHIP = "QZ01-repetition_code"  # 会话里的芯片
+CHIP = "<芯片名>"               # 会话里的芯片，按 QuPai 显示的名字填写
 QUBITS = [11, 12]              # 会话里的量子比特（q11、q12），线路只布在这些比特上
 SHOTS = 1000
 

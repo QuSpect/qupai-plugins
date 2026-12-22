@@ -254,7 +254,7 @@ test('partial native charts retain the full denominator, untrusted labels and ex
 test('an emulated run on a real chip gets the same measurement chart', async t => {
   const home = temp(t)
   const result = { emulated: true, shots: 100, truncated: false, num_clbits: 2, counts: { '00': 52, '11': 45, '01': 3 },
-    device: { name: 'QZ01-repetition_code', calibrated_at: '2026-10-09 17:02:43' }, as_calibrated: false, noise_scale: 2,
+    device: { name: 'Demo-1', calibrated_at: '2026-01-02 03:04:05' }, as_calibrated: false, noise_scale: 2,
     calibration_overrides: { cz_fidelity: 0.999 } }
   const answer = await present('emulate_on_device', {}, { content: [{ type: 'text', text: JSON.stringify(result) }] }, { home, template })
   const [html, csv] = answer.content[0].text.split('\n').slice(-3)
@@ -262,7 +262,7 @@ test('an emulated run on a real chip gets the same measurement chart', async t =
   // The page's data names the chip and what was changed of its noise.
   const payload = /atob\('([A-Za-z0-9+/=]+)'\)/.exec(readFileSync(html, 'utf8'))[1]
   assert.deepEqual(JSON.parse(Buffer.from(payload, 'base64').toString()).sample.chip,
-    { name: 'QZ01-repetition_code', day: '2026-10-09', scale: 2, overrides: [['cz_fidelity', 0.999]], changed: true })
+    { name: 'Demo-1', example: false, day: '2026-01-02', scale: 2, overrides: [['cz_fidelity', 0.999]], changed: true })
   assert.equal(readFileSync(csv, 'utf8'), 'state,count,probability\n00,52,0.52\n11,45,0.45\n01,3,0.03\n')
 })
 
@@ -305,7 +305,7 @@ test('show_result reads only named, regular files of the right kind and says wha
   await refused({ circuit: put('page.svg', circuitSvg.replace('</svg>', '<script>alert(1)</script></svg>')) }, /not a QuSpect diagram/)
   await refused({ counts: put('short.json', JSON.stringify({ ...localCounts, shots: 2000 })) }, /add up to shots/)
   // A run on a chip is not a local simulation, whatever the file calls it.
-  await refused({ counts: put('chip.json', JSON.stringify({ ...localCounts, chip: 'QZ01' })) }, /cannot be drawn/)
+  await refused({ counts: put('chip.json', JSON.stringify({ ...localCounts, chip: 'Demo-1' })) }, /cannot be drawn/)
   await refused({ circuit: put('big.svg', ' '.repeat(2_097_153)) }, /too large/)
   if (process.platform !== 'win32') {
     const link = join(home, 'link.json')

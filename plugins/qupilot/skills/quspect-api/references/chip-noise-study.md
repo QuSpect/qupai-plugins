@@ -13,7 +13,7 @@
 
 ## 2. 芯片校准状态下的结果
 
-`list_device_emulators()` 选芯片，记下校准日期。`emulate_on_device(device, code, shots, seed)` 得到校准状态下的
+`list_device_emulators()` 选芯片：示例芯片（`example` 为 true）要在报告里说明是虚构的，真机则记下校准日期。`emulate_on_device(device, code, shots, seed)` 得到校准状态下的
 counts、`physical_qubits`、`compiled`（脉冲数、CZ 数、时长）和 `estimated_fidelity`。用 `compare_distributions`
 与第 1 步对比，说明差别超出了 shot 噪声多少。
 
