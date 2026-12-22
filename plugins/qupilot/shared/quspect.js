@@ -2,6 +2,7 @@ import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/cli
 import manifest from '../package.json' with { type: 'json' }
 import { currentMember, origin, QuPilotError, SignInError } from './account.js'
 import { circuitFiles } from './figure-data.js'
+import { natural } from './sampling.js'
 
 // All three adapters use the same reviewed listing. Discovery cannot expose a
 // hardware tool, recorded counts or a path on the remote QuPai file system.
@@ -76,6 +77,34 @@ function reviewedTool(tool, call) {
   }
 }
 
+// What a chip gets wrong shows only beside the same circuit without noise. QuPai samples that too, a fraction of a second
+// for a circuit the emulator takes, and it goes into the emulator's own answer as `ideal`, for the model, the card and the
+// page alike. A noise study repeats one circuit, so the last ones are kept. Without it the emulation is given as it came.
+function besideIdeal(emulator, sampler) {
+  const fields = ['code', 'qasm', 'parameters', 'shots', 'seed'].filter(name => Object.hasOwn(sampler.inputSchema.properties, name))
+  const kept = new Map()
+  const read = result => {
+    if (result.isError) return
+    try { return JSON.parse(result.content.find(block => block.type === 'text').text) } catch { /* not a result */ }
+  }
+  return { ...emulator, async invoke(args, signal) {
+    const result = await emulator.invoke(args, signal)
+    const run = read(result)
+    if (run?.emulated !== true || run.truncated !== false || !natural(run.shots) || run.ideal !== undefined) return result
+    const same = Object.fromEntries(Object.entries({ ...args, shots: run.shots, seed: run.seed }).filter(([name, value]) => value != null && fields.includes(name)))
+    const key = JSON.stringify(same)
+    if (!kept.has(key)) {
+      try {
+        const { counts, shots, truncated } = read(await sampler.invoke(same, signal)) ?? {}
+        if (kept.size === 8) kept.delete(kept.keys().next().value)
+        kept.set(key, truncated === false && counts && Object.keys(counts).length <= 64 ? { counts, shots } : undefined)
+      } catch { signal?.throwIfAborted() }
+    }
+    const ideal = kept.get(key)
+    return ideal ? { ...result, content: [{ type: 'text', text: JSON.stringify({ ...run, ideal }) }] } : result
+  } }
+}
+
 function refusal(status, loginHint) {
   if (status === 401) return 'QuPai authorization expired or was revoked. ' + loginHint
   if (status === 403) return 'Access denied by QuPai. Check app access and account permissions.'
@@ -130,6 +159,8 @@ export async function connect({ credentials, secret, signal, invalidate, clientN
       catalog.set(tool.name, reviewedTool(tool, call))
     }
     if (!catalog.size) throw new Error()
+    const emulator = catalog.get('emulate_on_device'), sampler = catalog.get('run_sampling')
+    if (emulator && sampler) catalog.set(emulator.name, besideIdeal(emulator, sampler))
     signal.throwIfAborted()
     signal.addEventListener('abort', () => { void close() }, { once: true })
     // A cached catalog is not evidence that a grant or session still works.

@@ -1,11 +1,11 @@
 import { setTimeout as delay } from 'node:timers/promises'
 import { origin } from './account.js'
-import { vendorNames } from './chip-data.js'
+import { calibrationAge, oldCalibration, vendorNames } from './chip-data.js'
 import { ask, deviceBase, deviceToken, HardwareError, refusal, vendors } from './hardware.js'
 import { natural, record } from './sampling.js'
 
 // What only QuPai can tell this machine about real chips: which are online now, how long their queues are and
-// how each is calibrated today, read with the user's own key for each vendor. QuPai keeps the readings; nothing
+// how each was last calibrated, read with the user's own key for each vendor. QuPai keeps the readings; nothing
 // is simulated or compiled there. Choosing a chip for a circuit is a calculation, and runs on this machine
 // (skills/real-chips/scripts/rank_chips.py).
 const providers = Object.keys(vendors)
@@ -23,8 +23,8 @@ export const chipTools = Object.freeze([{
   },
 }, {
   name: 'chip_calibration',
-  description: 'Save today’s calibration of up to 8 real chips as JSON files on this machine: couplers, T1, T2, and the gate, CZ and readout '
-    + 'fidelities of every qubit. The answer gives each file and its medians. Read only. rank_chips.py, saved beside them, finds the best chip and qubits '
+  description: 'Save the latest published calibration of up to 8 real chips as JSON files on this machine: couplers, T1, T2, and the gate, CZ and readout '
+    + 'fidelities of every qubit. The answer gives each file, its medians and how old the calibration is: some vendors’ are months old. Read only. rank_chips.py, saved beside them, finds the best chip and qubits '
     + 'for a circuit on this machine: see the real-chips skill.',
   inputSchema: {
     type: 'object', additionalProperties: false, required: ['chips'],
@@ -163,7 +163,8 @@ function calibrationFile(row, seen) {
     qubit_ids: d.qubit_ids, couplings, qubit_metrics, coupler_metrics }
   const of = name => median(qubit_metrics.map(m => m[name]))
   return { file, summary: {
-    chip: row.chip, online: row.online, queue: row.queue, idle_eta_seconds: row.idle_eta_seconds, calibrated_at: file.calibrated_at, read_at: file.read_at,
+    chip: row.chip, online: row.online, queue: row.queue, idle_eta_seconds: row.idle_eta_seconds, calibrated_at: file.calibrated_at,
+    calibration_age_days: calibrationAge(file.calibrated_at, file.read_at), read_at: file.read_at,
     usable_qubits: ids.size, couplers: couplings.length,
     medians: { t1_us: of('t1_us'), t2_us: of('t2e_us'), single_qubit_fidelity: median(qubit_metrics.map(m => m.xeb_fidelity ?? m.single_qubit_gate_fidelity)),
       cz_fidelity: median(coupler_metrics.map(m => m.cz_fidelity)), readout_fidelity_0: of('readout_f0'), readout_fidelity_1: of('readout_f1') },
@@ -186,7 +187,7 @@ export async function chipCalibration(secret, args, { write, ranker }, signal, t
     const provider = chip.split('/')[0], row = rows.get(chip)
     if (!row) return shut.has(provider) ? null : { chip, reason: 'unknown_chip' }
     const at = '/v1/providers/' + provider + '/devices/' + chip.slice(provider.length + 1).split('/').map(encodeURIComponent).join('/')
-    // Vendors calibrate a few times a day, so a reading of the last hours is today's.
+    // A reading of the last hours is the vendor's latest. How long ago the chip itself was calibrated is another matter.
     const old = seen => !record(seen.data) || !(Date.now() - Date.parse(seen.fetched_at) < sixHours)
     try {
       const seen = await observe(link, { read: at + '/capabilities', refresh: at + '/refresh' }, old, signal, timing)
@@ -204,10 +205,13 @@ export async function chipCalibration(secret, args, { write, ranker }, signal, t
     lines.push(JSON.stringify({ ...item.summary, file: path }))
   }
   const script = lines.length ? await write('rank_chips.py', ranker) : ''
+  const old = read.filter(item => item?.summary?.calibration_age_days > oldCalibration)
+  const aged = old.length ? ['Old calibration, so its estimate says little about the chip today: '
+    + old.map(({ summary }) => summary.chip + ' (' + summary.calibration_age_days + ' days)').join(', ') + '. Prefer a chip calibrated in the last ' + oldCalibration + ' days.'] : []
   const missed = [...left, ...read.filter(item => item?.reason)].map(item => 'Not read: ' + explain(item))
   return [lines.length ? 'Calibration saved on this machine, with ' + script + ' beside it. To rank the chips for a circuit, add that folder to sys.path in the script '
     + 'that builds the circuit and call rank_chips(qc, [the files]), as the real-chips skill shows.\n' + lines.join('\n')
-    : 'No calibration was saved.', ...missed].join('\n')
+    : 'No calibration was saved.', ...aged, ...missed].join('\n')
 }
 
 function guarded(text, secret) {

@@ -10,7 +10,7 @@ const orbit = 'data:image/svg+xml;base64,' + Buffer.from(read('icon.svg')).toStr
 
 function moduleBody(file) {
   const body = read(file)
-    .replace(/^import \{ [^\n]+ \} from '(?:\.\.\/\.\.\/\.\.\/shared\/(?:figure-data|sampling|distribution|seal|chip-data|chip-text)|\.\/(?:figures|hardware-view|sampling))\.js'\n/gm, '')
+    .replace(/^import \{ [^\n]+ \} from '(?:\.\.\/\.\.\/\.\.\/shared\/(?:figure-data|sampling|distribution|seal|chip-data|chip-text|versus|questions)|\.\/(?:figures|hardware-view|sampling|versus))\.js'\n/gm, '')
     .replace(/^export (?=async function |function |const )/gm, '')
   if (/^(?:import|export) /m.test(body)) throw new Error('Unhandled browser module declaration in ' + file)
   return body
@@ -23,7 +23,7 @@ function inject(template, marker, value) {
 }
 
 export function buildClient() {
-  const parts = ['shared/figure-data.js', 'shared/sampling.js', 'shared/distribution.js', 'shared/seal.js',
+  const parts = ['shared/figure-data.js', 'shared/versus.js', 'shared/questions.js', 'shared/sampling.js', 'shared/distribution.js', 'shared/seal.js',
     'shared/chip-text.js', 'shared/chip-data.js',
     'adapters/dsh/web/figures.js', 'adapters/dsh/web/hardware-view.js', 'adapters/dsh/web/figure-view.js']
   const figures = parts.map(moduleBody).join('\n') + '\nconst figureStyles = ' + JSON.stringify(read('adapters/dsh/web/figures.css'))
@@ -37,7 +37,7 @@ export function buildClient() {
 // Both renderers use the same scale, uncertainty and full-shot denominator.
 export function buildPreview() {
   const template = inject(read('adapters/native/preview.html'), '%%ORBIT%%', orbit)
-  const html = inject(template, '/* qupilot:distribution */', moduleBody('shared/distribution.js') + moduleBody('shared/chip-text.js'))
+  const html = inject(template, '/* qupilot:distribution */', ['distribution', 'chip-text', 'versus'].map(name => moduleBody('shared/' + name + '.js')).join(''))
   new Script(html.match(/<script nonce="%%NONCE%%">([\s\S]+)<\/script>/)[1], { filename: 'preview.html' })
   return html
 }

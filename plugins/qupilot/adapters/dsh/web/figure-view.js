@@ -1,6 +1,7 @@
 import { figureEvents } from './figures.js'
 import { distribution, tableText } from '../../../shared/distribution.js'
-import { chipPercent, chipQueue, chipState, chipTable } from '../../../shared/chip-text.js'
+import { chipAge, chipDates, chipPercent, chipQueue, chipState, chipTable } from '../../../shared/chip-text.js'
+import { dotGrid, isMistake, ofHundred, versusWords } from '../../../shared/versus.js'
 import { hardwareRuns } from './hardware-view.js'
 
 const icons = {
@@ -207,6 +208,21 @@ export function registerFigures(ctx, React, css) {
     return new XMLSerializer().serializeToString(file)
   }
 
+  // A hundred dots for a perfect computer and a hundred for the chip. A wrong run is a red ring, so it differs in shape too.
+  function Versus({ v, chip }) {
+    const words = versusWords(v, t)
+    const side = (name, under, share, said) => h('div', { className: 'qs-side' },
+      h('svg', { viewBox: '0 0 120 120', role: 'img', 'aria-label': name + ' · ' + said }, dotGrid(share).map(dot => dot.right
+        ? h('circle', { key: dot.x + ' ' + dot.y, cx: dot.x, cy: dot.y, r: 4.4, className: 'qs-right' })
+        : h('circle', { key: dot.x + ' ' + dot.y, cx: dot.x, cy: dot.y, r: 3.5, className: 'qs-wrong' }))),
+      h('div', null, h('span', null, name), h('b', null, share + '%'), h('span', null, said), h('small', null, under)))
+    return h('div', { className: 'qs-versus' },
+      h('div', { className: 'qs-sides' },
+        side(t('Perfect computer', '完美计算机'), t('Simulated without noise', '无噪声模拟'), ofHundred(v.perfect, v.total), words.perfect),
+        side(t('Real chip, emulated', '真实芯片（仿真）'), chip.name + (chip.changed ? t(' · not as calibrated', ' · 非校准状态') : ''), ofHundred(v.right, v.shots), words.chip)),
+      h('p', { className: 'qs-note' }, t('One dot is 1 in 100 runs. ', '一个点代表百分之一的运行次数。') + words.meaning))
+  }
+
   function Counts({ data, number }) {
     const [prob, setProb] = useState(false)
     const [log, setLog] = useState(false)
@@ -298,7 +314,7 @@ export function registerFigures(ctx, React, css) {
         h('rect', { x: 0, y: y - 15, width, height: 30, rx: 4, fill: 'transparent' }),
         h('text', { x: left - 9, y: y+4, textAnchor: 'end', fill: ink, fontFamily: mono }, label),
         n > 0 && h('rect', { x: left, y: y-7, width: Math.max(1, span*ratio), height: 14, rx: 2,
-          fill: '#1683ff', opacity: active ? 1 : .91 }),
+          fill: isMistake(data.versus, state) ? '#d64545' : '#1683ff', opacity: active ? 1 : .91 }),
         errors && sigma > 0 && h('path', { stroke: ink, strokeWidth: 1.5, fill: 'none',
           d: 'M'+at(low)+' '+y+'H'+at(high)+'M'+at(low)+' '+(y-4)+'v8M'+at(high)+' '+(y-4)+'v8' }),
         h('text', { x: width - (compact ? 3 : 72), y: y+4, textAnchor: 'end', fill: ink, fontWeight: 550 },
@@ -312,6 +328,7 @@ export function registerFigures(ctx, React, css) {
         h('span', { className: 'qs-title', title }, title),
         h('div', { className: 'qs-actions' }, h(Copy, { text: tableText(data, '\t') }), h(Download, { items: downloads }))),
       h('div', { className: 'qs-facts' }, facts.map((v,i) => h('span', { key: i }, v))),
+      data.versus && h(Versus, { v: data.versus, chip }),
       h('div', { className: 'qs-panel' },
         h('div', { className: 'qs-options' },
           switcher(t('Quantity', '显示方式'), [[false,t('Counts','计数')],[true,t('Probability','概率')]], prob, setProb),
@@ -366,10 +383,11 @@ export function registerFigures(ctx, React, css) {
     ]
     const cell = (row, name) => {
       if (name === 'fidelity') return h('div', { className: 'qs-meter', title: t('On qubits ', '所用量子比特 ') + row.placed.join(', ') },
-        h('div', null, h('i', { style: { width: 100 * row.fidelity + '%' } })), h('b', null, chipPercent(row.fidelity) + (row.assumed ? ' *' : '')))
+        h('div', null, h('i', { style: { width: 100 * row.fidelity + '%' } })), h('b', null, chipPercent(row.fidelity) + (row.assumed ? ' *' : '') + (row.old ? ' ⚠' : '')))
       if (name === 'state') return h('span', { className: 'qs-state', 'data-online': String(row.online) }, chipState(row, t))
       if (name === 'queue') return chipQueue(row, t)
       if (name === 'qubits') return row.qubits ?? '–'
+      if (name === 'day') return row.day ? h(React.Fragment, null, row.day, h('small', null, chipAge(row, t))) : t('Not given', '未提供')
       return row[name] ?? '–'
     }
     return h('figure', { className: 'qs-card', 'data-kind': 'chips', 'aria-label': kind + ' ' + title },
@@ -382,12 +400,13 @@ export function registerFigures(ctx, React, css) {
       h('div', { className: 'qs-panel' },
         h('div', { className: 'qs-scroll', tabIndex: rows.length > 10 ? 0 : undefined }, h('table', { className: 'qs-chips' },
           h('thead', null, h('tr', null, h('th', { scope: 'col' }, t('Chip', '芯片')), columns.map(([text, name]) => h('th', { key: name, scope: 'col', 'data-col': name }, text)))),
-          h('tbody', null, rows.map(row => h('tr', { key: row.chip, 'data-online': String(row.online) },
-            h('th', { scope: 'row' }, row.target, h('small', null, t(row.vendor.en, row.vendor.zh))),
+          h('tbody', null, rows.map(row => h('tr', { key: row.chip, 'data-online': String(row.online), 'data-old': row.old ? 'true' : undefined },
+            h('th', { scope: 'row' }, ...row.target.split(/(?<=[-_])/).flatMap(part => [part, h('wbr')]), h('small', null, t(row.vendor.en, row.vendor.zh))),
             columns.map(([, name]) => h('td', { key: name, 'data-col': name }, cell(row, name)))))))),
         ranked && h('p', { className: 'qs-note' }, t('Estimated from the published gate and readout fidelities. Decay while a qubit waits is not counted.',
           '按厂商公布的门保真度和读出保真度估计，不含等待期间的退相干。')
           + (assumed ? t(' * A missing figure took the chip’s median.', ' * 缺少的数据用该芯片的中位数代替。') : '')),
+        ranked && chipDates(rows, t).map(text => h('p', { key: text, className: 'qs-note' }, text)),
         ranked && data.left.map(item => h('p', { key: item.chip, className: 'qs-note' }, t('Not ranked: ', '未排序：') + item.chip + ' · ' + item.reason))))
   }
 

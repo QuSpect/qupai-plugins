@@ -2,6 +2,22 @@
 
 All notable changes to QuPilot (`@quspect/qupilot`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org).
 
+## 0.1.17 (2026-12-21)
+
+### Added
+
+- An emulated chip is shown beside a perfect computer: a hundred dots each, the wrong runs in red, and how many of the runs each got right. It appears on the DeepSeek Harness card and on the preview page of Codex and Claude Code when the circuit has a clear right answer, and the model begins its answer with the two numbers. For this QuPai also samples the circuit without noise, once for each circuit, shots and seed.
+- Three questions that need no quantum background, whose answer needs QuPai. They are in the QuPilot panel of DeepSeek Harness, where a click puts one into the message box beside what is already written, after `login` in the terminal, and in the guides.
+
+### Changed
+
+- Asked what a real quantum computer would do, the model emulates a chip and answers in everyday words. Signed out, it runs the perfect version and says what a sign-in would add.
+
+### Fixed
+
+- The ranking of real chips ignored how old a calibration was, so a chip last calibrated months ago could be named the best. The table now gives the age, marks a calibration from more than a week before it was read, and places that chip below the online chips with a recent one. It also says when a vendor gives no date. `chip_calibration` tells the model the same, and no longer calls every calibration today's.
+- A long chip name broke in the middle of a word in the ranking.
+
 ## 0.1.16 (2026-12-21)
 
 ### Added

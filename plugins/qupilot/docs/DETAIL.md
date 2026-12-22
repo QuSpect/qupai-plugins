@@ -14,6 +14,8 @@
 
 - Draw a Bell circuit and simulate 1,024 measurements with seed 7. Show the diagram and the distribution.
 - Add an X gate to q0 just before measurement. Redraw, resample and compare.
+- Signed in: 5 quantum coins are linked so that they always land the same way. How often would a real quantum computer get that wrong?
+- Signed in: hide the secret code 10110 and let a quantum computer find it in one try. How often would a real chip get it right?
 - Signed in: run a 5-qubit GHZ circuit on the emulator of LogicQubit's QZ01 beside the ideal result. Which of the chip's errors costs the most?
 - Signed in, with a vendor key saved in QuPai: which real chips are online now, and which one is best for a 5-qubit GHZ circuit?
 

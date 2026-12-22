@@ -42,6 +42,18 @@ Run the command for your client. Run it again to update.
 
 ## Try it
 
+Signed in to QuPai, ask one of these. No quantum background is needed. In DeepSeek Harness they are also in the **QuPilot** panel: click one and it goes into the message box.
+
+| Ask | Your computer alone | With QuPai |
+| --- | --- | --- |
+| 5 quantum coins are linked so that they always land the same way. How often would a real quantum computer get that wrong? | Never: it can only play a perfect quantum computer | About 1 time in 10 on the chip we tried, with every wrong result shown |
+| Hide the secret code 10110 and let a quantum computer find it in one try. How often would a real chip get it right? | Always | 8 to 9 times in 10, depending on how the circuit is built |
+| Which real quantum computers can I use right now, and how long is the wait? | It cannot know | The chips online now, with their queues. Needs your own key for a chip vendor, saved in QuPai |
+
+The first two answers show a perfect computer and the chip side by side, a hundred dots each, with the wrong runs in red. They come from an emulator that uses the chip's published calibration. No chip is used and nothing is charged by a vendor.
+
+For a circuit of your own, on your machine and with no sign-in:
+
 > Draw a Bell circuit and simulate 1,024 computational-basis measurements with seed 7. Show the diagram and distribution first, then explain the result in one sentence.
 
 > Add an X gate to q0 just before measurement. Keep the other settings. Redraw, resample and compare.
@@ -52,7 +64,7 @@ Signed in, see what a real chip would do to a circuit before you spend a hardwar
 
 > Run a 5-qubit GHZ circuit on the emulator of LogicQubit's QZ01 with 4,000 shots and seed 7, beside the ideal result. Which of the chip's errors costs the most? Then run a noise series and extrapolate to zero noise.
 
-The model samples the ideal circuit, emulates it with the chip's published calibration, repeats the run with one kind of error improved at a time (CZ, readout, coherence), and scales the chip's noise up to extrapolate back to none. Every one of these is a simulation: a card names the chip and its calibration day, and says **Not as calibrated** with what was changed on any run whose noise was scaled or overridden. Changing the noise needs a QuPai whose QuSpect tools are 0.15.0 or later; on an earlier one the emulator runs the chip as calibrated only.
+The model emulates the circuit with the chip's published calibration beside the ideal result, repeats the run with one kind of error improved at a time (CZ, readout, coherence), and scales the chip's noise up to extrapolate back to none. Every one of these is a simulation: a card names the chip and its calibration day, and says **Not as calibrated** with what was changed on any run whose noise was scaled or overridden. Changing the noise needs a QuPai whose QuSpect tools are 0.15.0 or later; on an earlier one the emulator runs the chip as calibrated only.
 
 Signed in, with your own key for a chip vendor saved in QuPai, find the chip for a circuit:
 
@@ -123,6 +135,8 @@ The platform sets this up in the environment of each user's DSH instance:
 | DSH Web | A circuit card and a measurement card above the final answer, also when a saved conversation is reopened |
 | Codex and Claude Code | Offline `preview.html` pages in `~/.qupilot/results/`, with the SVG, the source, QASM and QSAL where the tool returns them, and the sampling CSV and JSON beside them |
 
+An emulated chip is shown beside a perfect computer when the circuit has a clear right answer: how many of the runs each got right, out of a hundred. Right means an outcome the perfect computer gives too, or its one likely answer. For this QuPai also samples the circuit without noise, once for each circuit. A result spread over many outcomes has no such comparison.
+
 A local run is marked **Local run** with the version of QuSpect that made it, and its files also stay in your workspace.
 
 <p align="center">
@@ -141,6 +155,8 @@ If only `qupilot_status` and `show_result` are listed in Codex or Claude Code, Q
 Two tools read real chips. `live_chips` lists the chips you can reach: online or not, qubits, tasks waiting and the vendor's estimate of the wait. `chip_calibration` saves the calibration of up to eight of them as JSON files on your machine. QuPai reads the vendors with the keys you saved there (LogicQubit, BAQIS Quafu-SQC, Origin Quantum, Tianyan), so a vendor without your key is named as such and not read. Save a key in QuPai or on the **Run on hardware** card, never in chat.
 
 The ranking is a calculation, so it runs on your machine. `chip_calibration` saves the script `rank_chips.py` of the `real-chips` skill beside the calibrations: it compiles the circuit on the best-calibrated regions of each chip and multiplies the published gate and readout fidelities. `show_result` draws the ranking as a card in DSH and as a page in Codex and Claude Code. DSH also draws `live_chips` as a card.
+
+A vendor's calibration can be months old. The table gives its date and age, marks one from more than a week before it was read, and places that chip below the online chips with a recent one. Where a vendor gives no date, it says so.
 
 The estimate compares chips. It leaves out decay while a qubit waits, so a deep circuit does worse on the chip.
 
@@ -193,10 +209,10 @@ npm test
 npm pack
 ```
 
-`npm pack` builds `client.js` for DSH and `dist/` for Codex and Claude Code, and writes `quspect-qupilot-0.1.16.tgz`. To try that archive before a release:
+`npm pack` builds `client.js` for DSH and `dist/` for Codex and Claude Code, and writes `quspect-qupilot-0.1.17.tgz`. To try that archive before a release:
 
 ```sh
-archive="$PWD/quspect-qupilot-0.1.16.tgz"
+archive="$PWD/quspect-qupilot-0.1.17.tgz"
 
 # DSH Web, in a clean profile
 dsh plugin --profile web add "$archive"

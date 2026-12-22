@@ -78,6 +78,15 @@
 .qs-figures .qs-large button[aria-pressed=true] img { min-width: max(135vw, 1080px); max-width: none; max-height: none }
 .qs-figures .qs-facts { flex-wrap: wrap; padding: 9px 13px 0; gap: 4px 15px; font-size: 12px; color: var(--qs-dim); overflow-wrap: anywhere }
 .qs-figures .qs-panel { min-width: 0; padding: 10px 13px 12px }
+.qs-figures .qs-versus { min-width: 0; padding: 12px 13px 0 }
+.qs-figures .qs-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px }
+.qs-figures .qs-side { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 12px; border: 1px solid var(--qs-thin); border-radius: 9px }
+.qs-figures .qs-side svg { flex: none; width: 104px; height: 104px }
+.qs-figures .qs-side div { display: grid; min-width: 0; overflow-wrap: anywhere }
+.qs-figures .qs-side b { font-size: 28px; line-height: 1.25; font-weight: 600; letter-spacing: -.02em }
+.qs-figures .qs-side small { font-size: 11px; color: var(--qs-dim) }
+.qs-figures .qs-right { fill: var(--qs-brand) }
+.qs-figures .qs-wrong { fill: none; stroke: #d64545; stroke-width: 1.8 }
 .qs-figures .qs-options { flex-wrap: wrap; gap: 6px 12px; margin-bottom: 9px }
 .qs-figures .qs-options label { display: inline-flex; align-items: center; font-size: 12px; color: var(--qs-dim); gap: 5px; cursor: pointer }
 .qs-figures .qs-options input { appearance: auto; accent-color: var(--qs-brand); width: 14px; height: 14px; margin: 0 }
@@ -95,7 +104,7 @@
 .qs-figures .qs-chips { width: 100%; border-collapse: collapse; margin: 0; font-size: 12px }
 .qs-figures .qs-chips th, .qs-figures .qs-chips td { padding: 6px 8px; border: 0; border-top: 1px solid var(--qs-thin); text-align: right; white-space: nowrap; font-weight: 400; background: transparent; vertical-align: middle }
 .qs-figures .qs-chips thead th { border-top: 0; padding-top: 0; font-size: 11px; color: var(--qs-dim); position: sticky; top: 0; background: var(--qs-paper) }
-.qs-figures .qs-chips th:first-child { text-align: left; padding-left: 0; white-space: normal; overflow-wrap: anywhere; min-width: 96px }
+.qs-figures .qs-chips th:first-child { text-align: left; padding-left: 0; white-space: normal; overflow-wrap: break-word; min-width: 96px }
 .qs-figures .qs-chips tbody th { font-weight: 500 }
 .qs-figures .qs-chips tr > :last-child { padding-right: 0 }
 .qs-figures .qs-chips small { display: block; font-size: 11px; font-weight: 400; color: var(--qs-dim) }
@@ -107,6 +116,7 @@
 .qs-figures .qs-meter div { flex: 1 1 0; min-width: 40px; height: 12px; border-radius: 3px; background: var(--qs-soft) }
 .qs-figures .qs-meter i { display: block; height: 100%; border-radius: 3px; background: var(--qs-brand) }
 .qs-figures tr[data-online=false] .qs-meter i { background: var(--qs-dim); opacity: .5 }
+.qs-figures tr[data-old=true] .qs-meter i { opacity: .4 }
 .qs-figures .qs-meter b { flex: none; min-width: 46px; text-align: right; font-weight: 550 }
 .qs-figures .qs-state::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; border: 1.5px solid var(--qs-dim); vertical-align: 1px }
 .qs-figures .qs-state[data-online=true]::before { background: #16a34a; border-color: #16a34a }
@@ -171,9 +181,18 @@
 .qs-figures .qs-hw-bar b { flex: 1 1 0; min-width: 0 }
 .qs-figures .qs-hw-bar i { display: block; height: 7px; border-radius: 2px; background: var(--qs-brand) }
 .qs-figures .qs-hw-bar span { flex: none; width: 42px; text-align: right; font-size: 11px; color: var(--qs-dim) }
+@container (max-width: 570px) {
+  .qs-figures .qs-side { flex-direction: column; align-items: flex-start; gap: 8px }
+  .qs-figures .qs-sides { gap: 8px }
+}
 @container (max-width: 461px) {
   .qs-figures .qs-chips [data-col=gates], .qs-figures .qs-chips [data-col=day] { display: none }
   .qs-figures .qs-chips th, .qs-figures .qs-chips td { padding-inline: 5px }
+  .qs-figures .qs-chips th:first-child { min-width: 80px }
+  .qs-figures .qs-chips [data-col=fidelity] { width: 36% }
+  .qs-figures .qs-meter { gap: 6px }
+  .qs-figures .qs-meter div { min-width: 22px }
+  .qs-figures .qs-chips td[data-col=queue] { white-space: normal }
   .qs-figures .qs-card[data-kind=circuit] .qs-head { flex-wrap: wrap; gap: 5px 8px }
   .qs-figures .qs-card[data-kind=circuit] .qs-switch { order: 3; flex-basis: 100%; justify-content: space-evenly }
   .qs-figures .qs-switch button { padding-inline: 7px }

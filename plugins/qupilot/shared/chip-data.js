@@ -11,6 +11,13 @@ export const vendorNames = Object.freeze({
 const count = n => natural(n) ? n : null
 const day = v => typeof v === 'string' ? /^\d{4}-\d{2}-\d{2}/.exec(v)?.[0] ?? null : null
 
+// How old a calibration was when it was read. A chip drifts, so after a week its figures say little about it today.
+export function calibrationAge(calibrated, read) {
+  const [from, to] = [day(calibrated), day(read)].map(v => Date.parse(v ?? ''))
+  return Number.isFinite(from) && Number.isFinite(to) ? Math.max(0, Math.round((to - from) / 86400000)) : null
+}
+export const oldCalibration = 7
+
 function chipRow(v) {
   const chip = cleanLabel(v?.chip)
   const cut = chip ? chip.indexOf('/') : -1
@@ -22,6 +29,7 @@ function chipRow(v) {
     online: typeof v.online === 'boolean' ? v.online : null,
     qubits: count(v.qubits), connected: count(v.largest_connected),
     queue: count(v.queue), wait: count(v.idle_eta_seconds), day: day(v.calibrated_at),
+    age: calibrationAge(v.calibrated_at, v.read_at), old: calibrationAge(v.calibrated_at, v.read_at) > oldCalibration,
     read: typeof v.read_at === 'string' && Number.isFinite(Date.parse(v.read_at)) ? v.read_at : null,
   }
 }
