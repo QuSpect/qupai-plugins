@@ -162,7 +162,7 @@ The estimate compares chips. It leaves out decay while a qubit waits, so a deep 
 
 ## Run on hardware
 
-In DeepSeek Harness, signed in to QuPai, a finished ideal sampling by QuPai's tools has **Run on hardware** under the answer. A local run does not have it: ask to prepare the circuit for hardware, and the model samples it on QuPai first. The model cannot press it, and no tool starts a hardware job.
+In DeepSeek Harness, signed in to QuPai, a finished ideal sampling has **Run on hardware** under the answer, whether it ran on your machine or on QuPai, and so does an emulated chip of up to six qubits. A local run stays on your machine until you press it. Up to six qubits, QuPai then simulates the same circuit once and goes on only if it gets the counts on your card. A wider circuit is not simulated again: QuPai records your counts and compiles the circuit in a sandbox, which can take a minute or two. The model cannot press it, and no tool starts a hardware job.
 
 1. **Choose a vendor.** The list is the vendors your QuPai organization offers, each with whether your key is saved.
 2. **Enter your own API key**, once for each vendor. QuPilot provides no key. The card links to the page where the vendor issues one. The key is encrypted in your browser before it is sent, QuPai stores it encrypted, and only its last 4 characters are shown again.
@@ -170,7 +170,7 @@ In DeepSeek Harness, signed in to QuPai, a finished ideal sampling by QuPai's to
 4. **Confirm.** QuPai sends one task to the vendor on your own account there, follows it, and the card shows the counts beside the simulation with the total variation distance and the classical fidelity. **Stop** asks the vendor to cancel, where the vendor takes that.
 5. **The model reads the result.** While DeepSeek Harness runs, a background job of the conversation follows the task. When it ends, the conversation shows one line saying so and the model compares the counts with the simulation: no message is sent in your name. If the task ended while DeepSeek Harness was not running, the same happens when you next open the conversation. Stopping that background job only stops the following; **Stop** under the answer is what asks the vendor to cancel.
 
-You may leave the page while a task is queued: QuPai follows it and the result is shown under the answer when you return in the same browser. The run is also kept in your QuPai account, outside the list of your conversations there. What the vendor charges for a task is between you and the vendor. Circuits of up to six qubits, given as QuSpect code.
+You may leave the page while a task is queued: QuPai follows it and the result is shown under the answer when you return in the same browser. The run is also kept in your QuPai account, outside the list of your conversations there. What the vendor charges for a task is between you and the vendor. Circuits of up to 64 qubits, as far as the device has them, with every qubit measured at the end.
 
 ## Limits
 
@@ -209,10 +209,10 @@ npm test
 npm pack
 ```
 
-`npm pack` builds `client.js` for DSH and `dist/` for Codex and Claude Code, and writes `quspect-qupilot-0.1.17.tgz`. To try that archive before a release:
+`npm pack` builds `client.js` for DSH and `dist/` for Codex and Claude Code, and writes `quspect-qupilot-0.1.18.tgz`. To try that archive before a release:
 
 ```sh
-archive="$PWD/quspect-qupilot-0.1.17.tgz"
+archive="$PWD/quspect-qupilot-0.1.18.tgz"
 
 # DSH Web, in a clean profile
 dsh plugin --profile web add "$archive"

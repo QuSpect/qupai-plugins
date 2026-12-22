@@ -36,6 +36,11 @@ async function ask(action, body, signal) {
   return data.result
 }
 
+const pause = (ms, signal) => new Promise((resolve, reject) => {
+  const timer = setTimeout(resolve, ms)
+  signal.addEventListener('abort', () => { clearTimeout(timer); reject(signal.reason) }, { once: true })
+})
+
 // The user starts a run on a real processor from the sampling they see, with their own key for the vendor.
 // QuPai compiles, sends and follows it. Each step waits for the user: nothing here runs by itself.
 export function hardwareRuns(React, t, icon) {
@@ -59,8 +64,12 @@ export function hardwareRuns(React, t, icon) {
       case 'vendor': return t('The devices of ' + name + ' cannot be read now. Try again later.', '暂时读不到 ' + name + ' 的设备列表，请稍后重试。')
       case 'clock': return t('This device’s clock is more than 5 minutes off. Set the time and save again.', '设备时钟与正确时间相差超过 5 分钟。请校准时间后再保存。')
       case 'source-failed': return t('QuPai could not repeat this simulation.', 'QuPai 没能重新运行这次模拟。') + more
+      case 'differs': return t('QuPai’s simulation of this circuit gave other counts than the card, so nothing was prepared for hardware. Run the circuit again on this machine.',
+        'QuPai 模拟这条线路得到的计数与卡片上的不一致，因此没有准备真机任务。请在本机重新运行这条线路。')
       case 'slow': return t('QuPai is taking too long to repeat this simulation. Try again later.', 'QuPai 重新运行这次模拟用时过长，请稍后重试。')
-      case 'too-wide': return t('This circuit is wider than a run from here takes (6 qubits).', '这条线路超过了这里可以上真机的规模（6 个量子比特）。')
+      case 'too-wide': return t('This QuPai does not compile circuits of more than 6 qubits from a plugin yet.', '当前 QuPai 还不支持从插件编译超过 6 个量子比特的线路。')
+      case 'no-route': return t('Your organization cannot compile circuits of more than 6 qubits for ' + name + ' on QuPai yet. Ask its administrator.', '你的组织还不能在 QuPai 上为 ' + name + ' 编译超过 6 个量子比特的线路，请联系管理员。')
+      case 'compile-slow': return t('QuPai is still compiling this circuit. Try again later.', 'QuPai 仍在编译这条线路，请稍后重试。')
       case 'preview-refused': return t('The circuit did not compile for this device.', '线路没能编译到这台设备。') + more
       case 'refused': return t('The request was not accepted.', '请求未被接受。') + more
       default: return t('QuPai cannot be reached now. Try again later.', '暂时无法连接 QuPai，请稍后重试。')
@@ -124,10 +133,7 @@ export function hardwareRuns(React, t, icon) {
         const got = await ask('devices', { provider }, signal)
         if (got.problem) throw new Refused(got.problem)
         if (!got.loading && got.devices) return got.devices
-        await new Promise((resolve, reject) => {
-          const timer = setTimeout(resolve, 1500)
-          signal.addEventListener('abort', () => { clearTimeout(timer); reject(signal.reason) }, { once: true })
-        })
+        await pause(1500, signal)
       }
       throw new Refused('vendor')
     })(), [])
@@ -193,7 +199,13 @@ export function hardwareRuns(React, t, icon) {
           keep({ ...kept, ...source })
         }
         try {
-          const got = await ask('preview', { provider: chosen, thread: source.thread, turn: source.turn, call: source.call, target, shots }, signal)
+          let got = await ask('preview', { provider: chosen, thread: source.thread, turn: source.turn, call: source.call, target, shots }, signal)
+          for (const until = Date.now() + 600000; got.compiling;) {
+            setBusy('sandbox')
+            if (Date.now() > until) throw new Refused('compile-slow')
+            await pause(1500, signal)
+            got = await ask('compiled', { thread: source.thread, job: got.compiling }, signal)
+          }
           request.current = crypto.randomUUID()
           setPlan({ ...got, source })
           setStage('preview')
@@ -322,9 +334,11 @@ export function hardwareRuns(React, t, icon) {
           vendor?.block && h('p', { className: 'qs-note' }, t('Runs in whole blocks of ' + vendor.block + ' shots.', '按每 ' + vendor.block + ' 次采样一块执行。')),
           vendor?.corrected && h('p', { className: 'qs-note' }, t('Returns readout-corrected probabilities only.', '只返回读出校正后的概率。')),
           vendor?.unstoppable && h('p', { className: 'qs-note' }, t('A task cannot be cancelled once it is sent.', '任务发出后不能取消。'))),
+        busy === 'sandbox' && h('p', { className: 'qs-note', role: 'status' }, t('This circuit has more than 6 qubits, so QuPai compiles it for this device in a sandbox. That can take a minute or two. Nothing is sent to hardware.',
+          '这条线路超过 6 个量子比特，QuPai 正在沙箱中为该设备编译，可能需要一两分钟。目前不会向真机提交任何内容。')),
         alert,
         h('div', { className: 'qs-hw-actions' }, plain(t('Back', '返回'), () => { setProblem(null); setStage('vendors') }),
-          primary(busy === 'compile' ? t('Checking and compiling…', '正在校验与编译…') : t('Preview compilation', '预览编译'), compile, !target || !valid || !list?.length)))
+          primary(busy === 'sandbox' ? t('Compiling in the sandbox…', '正在沙箱中编译…') : busy === 'compile' ? t('Checking and compiling…', '正在校验与编译…') : t('Preview compilation', '预览编译'), compile, !target || !valid || !list?.length)))
     } else if (stage === 'preview' && plan) {
       const row = (k, v) => h('div', null, h('dt', null, k), h('dd', null, v))
       body = h(React.Fragment, null,

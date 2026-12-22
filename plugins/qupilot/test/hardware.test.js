@@ -2,9 +2,11 @@ import assert from 'node:assert/strict'
 import { createDecipheriv, createHash, createPrivateKey, createPublicKey, diffieHellman, generateKeyPairSync } from 'node:crypto'
 import test from 'node:test'
 import { origin } from '../shared/account.js'
-import { actions, devices, execute, follow, HardwareError, overview, prepare, preview, reading, saveKey, status, stop, vendors } from '../shared/hardware.js'
+import { actions, compiled, devices, execute, follow, HardwareError, overview, prepare, preview, reading, saveKey, status, stop, vendors } from '../shared/hardware.js'
+import { circuitCode } from '../shared/qasm.js'
+import { sampleData } from '../shared/sampling.js'
 import { sealable, sealCredential } from '../shared/seal.js'
-import { figureEvents, sourceRun } from '../adapters/dsh/web/figures.js'
+import { figureEvents, localRun, sourceRun } from '../adapters/dsh/web/figures.js'
 import { apply } from '../adapters/dsh/index.js'
 import { buildClient } from '../scripts/build-client.mjs'
 
@@ -62,10 +64,110 @@ test('a vendor key is sealed where it is typed, for QuPai alone', async () => {
   await assert.rejects(sealCredential(crypto.subtle, { x: jwk.x, y: jwk.y }, { provider: 'originq', tenant: ids.tenant, user: ids.user, secret }))
 })
 
-test('only an ideal sampling of code carries what a hardware run repeats', () => {
+const qasmOf = (body, n = 2) => 'OPENQASM 2.0;\ninclude "qelib1.inc";\nqreg q[' + n + '];\ncreg c[' + n + '];\n\n' + body + '\n'
+  + Array.from({ length: n }, (_, i) => 'measure q[' + i + '] -> c[' + i + '];\n').join('')
+const bellQasm = qasmOf('h q[0];\ncx q[0],q[1];')
+
+test('a local circuit becomes gate calls, or nothing when a processor could not repeat it', () => {
+  assert.equal(circuitCode(bellQasm), 'qc = QuantumCircuit()\nqc.h(0).cx(0, 1).measure_all()')
+  assert.equal(circuitCode(qasmOf('cu1(0.3) q[0],q[1];\nu1(1e-07) q[0];\nrz(-1.0471975511965976) q[1];\nbarrier q[0],q[1];')),
+    'qc = QuantumCircuit()\nqc.cp(0.3, 0, 1).u1(1e-7, 0).rz(-1.0471975511965976, 1).barrier(0, 1).measure_all()')
+  assert.ok(circuitCode(qasmOf('h q[63];', 64)))
+  assert.equal(circuitCode(qasmOf('h q[0];\n'.repeat(41))).split('\n').length, 4)
+  for (const [why, text] of Object.entries({
+    'too wide': qasmOf('h q[0];', 65), 'too long': qasmOf('h q[0];\n'.repeat(600)), 'an unknown gate': qasmOf('foo q[0];'), 'an inherited name': qasmOf('constructor q[0];'),
+    'an expression': qasmOf('rx(__import__("os")) q[0];'), 'a wire outside the register': qasmOf('h q[2];'), 'one wire twice': qasmOf('cx q[0],q[0];'),
+    'a missing angle': qasmOf('rx q[0];'), 'a gate definition': qasmOf('gate g a { h a; }\ng q[0];'), 'a condition': qasmOf('if(c==1) x q[0];'),
+    'a reset': qasmOf('reset q[0];'), 'a gate after a measurement': bellQasm + 'h q[0];\n', 'a qubit left out': bellQasm.replace('measure q[1] -> c[1];\n', ''),
+    'crossed bits': bellQasm.replace('-> c[0]', '-> c[1]'), 'a cut text': bellQasm.slice(0, -2), 'no text': undefined,
+  })) assert.equal(circuitCode(text), undefined, why)
+})
+
+test('a local card carries its circuit, seed and counts to a hardware run', () => {
+  const saved = { counts: { '00': 527, '11': 497 }, shots: 1024, seed: 7, num_qubits: 2, qasm: bellQasm }
+  const of = change => { const text = JSON.stringify({ ...saved, ...change }); return localRun(text, sampleData(text, 'local')) }
+  assert.deepEqual(of({}), { code: circuitCode(bellQasm), shots: 1024, seed: 7, counts: saved.counts })
+  for (const change of [{ qasm: undefined }, { seed: undefined }, { noise: 'depolarizing 1%' }, { truncated: true }, { counts: { '00': 1 } }]) {
+    assert.equal(of(change), undefined, JSON.stringify(change))
+  }
+})
+
+test('over six qubits a card carries its counts to be recorded, not a run to repeat', () => {
+  const n = 10, counts = { ['0'.repeat(n)]: 527, ['1'.repeat(n)]: 497 }
+  const saved = { counts, shots: 1024, num_qubits: n, qasm: qasmOf('h q[0];', n) }
+  const of = value => { const text = JSON.stringify(value); return localRun(text, sampleData(text, 'local')) }
+  assert.deepEqual(of(saved), { code: circuitCode(saved.qasm), shots: 1024, counts })
+  const many = Object.fromEntries(Array.from({ length: 1024 }, (_, i) => [i.toString(2).padStart(60, '0'), 1]))
+  assert.equal(of({ counts: many, shots: 1024, num_qubits: 60, qasm: qasmOf('h q[0];', 60) }), undefined, 'larger than QuPai takes')
+})
+
+test('a wider run is recorded, compiled in the sandbox and previewed under its job', async t => {
+  const counts = { '0000000': 527, '1111111': 497 }, code = circuitCode(qasmOf('h q[0];', 7))
+  const made = { status: 'preview', preview_id: ids.job, mode: 'sandbox', target: 'WK_C180', shots: 1024, compilation: { swap_count: 2, qids: [1, 2, 3, 4, 5, 6, 7] } }
+  let job = [200, { id: ids.job, state: 'compiling' }], first = [202, { preview_job: { id: ids.job, state: 'compiling' } }]
+  const seen = qupai(t, [
+    ['POST', '/v1/threads', [201, { id: ids.thread }]],
+    ['POST', `/v1/threads/${ids.thread}/tool-actions/source`, [202, { id: ids.turn }]],
+    ['GET', `/v1/turns/${ids.turn}`, [200, { status: 'succeeded' }]],
+    ['POST', `/v1/threads/${ids.thread}/tool-actions/preview`, () => first],
+    ['GET', `/v1/threads/${ids.thread}/tool-actions/preview-jobs/${ids.job}`, () => job],
+  ])
+  const source = await prepare(key, { provider: 'originq', run: { code, shots: 1024, seed: 7, counts } }, never)
+  assert.deepEqual(seen.find(c => c.path.endsWith('/source')).body.arguments, { code, counts })
+  assert.ok(!seen.some(c => c.path.endsWith('/events')))
+  const ask = () => preview(key, { provider: 'originq', ...source, target: 'WK_C180', shots: 1024 }, never)
+  const next = () => compiled(key, { thread: ids.thread, job: ids.job }, never)
+  assert.deepEqual(await ask(), { compiling: ids.job })
+  assert.deepEqual(await next(), { compiling: ids.job })
+  job = [200, { id: ids.job, state: 'ready', preview: made }]
+  assert.deepEqual(await next(), { preview: ids.job, target: 'WK_C180', shots: 1024, qids: [1, 2, 3, 4, 5, 6, 7], swaps: 2 })
+  job = [200, { id: ids.job, state: 'ready', preview: { ...made, preview_id: ids.run } }]
+  await assert.rejects(next(), refused('unavailable'))
+  job = [200, { id: ids.job, state: 'failed', error: 'no room on the device' }]
+  await assert.rejects(next(), refused('preview-refused'))
+  first = [403, { type: 'urn:qupai:problem:forbidden', detail: "only the member's own sign-in compiles a hardware run in the conversation's sandbox" }]
+  await assert.rejects(ask(), refused('too-wide'))
+  first = [503, { type: 'urn:qupai:problem:unavailable', detail: "the cloud's route cannot take the run now: no originq route you may use" }]
+  await assert.rejects(ask(), refused('no-route'))
+})
+
+test('a local run goes on only when QuPai repeats the counts on its card', async t => {
+  let counts = { '11': 497, '00': 527 }
+  const event = (call, value) => 'id: 8\nevent: content_block_start\ndata: ' + JSON.stringify({ data: { type: 'content_block_start',
+    content_block: { type: 'tool_result', tool_use_id: call, content: JSON.stringify({ counts: value }) } } }) + '\n\n'
+  let request
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    const path = String(url).slice(origin.length)
+    if (path === '/v1/threads') return Response.json({ id: ids.thread }, { status: 201 })
+    if (path.endsWith('/tool-actions/source')) {
+      request = JSON.parse(init.body)
+      return Response.json({ id: ids.turn }, { status: 202 })
+    }
+    if (path === '/v1/turns/' + ids.turn) return Response.json({ status: 'succeeded' })
+    assert.equal(path, '/v1/turns/' + ids.turn + '/events')
+    assert.equal(init.redirect, 'error')
+    return new Response(event('source-other', { '00': 1024 }) + (counts ? event('source-' + request.request_id, counts) : ''))
+  })
+  const run = { code: circuitCode(bellQasm), shots: 1024, seed: 7, counts: { '00': 527, '11': 497 } }
+  const again = () => prepare(key, { provider: 'originq', run }, never)
+  assert.equal((await again()).call, 'source-' + request.request_id)
+  assert.deepEqual(request.arguments, { code: run.code, shots: 1024, seed: 7 })
+  for (const other of [{ '00': 526, '11': 498 }, { '00': 527 }, { '00': 527, '11': 496, '01': 1 }]) {
+    counts = other
+    await assert.rejects(again(), refused('differs'))
+  }
+  counts = undefined
+  await assert.rejects(again(), refused('unavailable'))
+  for (const bad of [[], {}, { '0x': 1 }, { '00': 0 }]) {
+    await assert.rejects(prepare(key, { provider: 'originq', run: { ...run, counts: bad } }, never), refused('refused'))
+  }
+})
+
+test('only an ideal sampling or an emulation of code carries what a hardware run repeats', () => {
   const args = { code: bell, shots: 1024, seed: 7, label: 'Bell', counts: { '00': 1 }, result_file: 'x.json' }
   assert.deepEqual(sourceRun('ideal', JSON.stringify(args)), { code: bell, shots: 1024, seed: 7 })
   assert.deepEqual(sourceRun('ideal', { code: bell, parameters: { theta: 0.5 } }), { code: bell, parameters: { theta: 0.5 } })
+  assert.deepEqual(sourceRun('emulated', { code: bell, shots: 1024, target: 'QZ01' }), { code: bell, shots: 1024 })
   for (const [mode, raw] of [['noisy', JSON.stringify(args)], ['circuit', JSON.stringify(args)], ['ideal', '{'], ['ideal', undefined],
     ['ideal', JSON.stringify({ qasm: 'OPENQASM 2.0;' })], ['ideal', JSON.stringify({ code: bell, qasm: 'x' })],
     ['ideal', JSON.stringify({ code: bell, shots: 0 })], ['ideal', JSON.stringify({ code: bell, seed: -1 })],
@@ -85,14 +187,14 @@ test('only an ideal sampling of code carries what a hardware run repeats', () =>
     state = figureEvents.match(event).role === 'start' ? figureEvents.start({}, { event }) : figureEvents.update({ state }, { event })
   }
   assert.deepEqual(state.figures.map(f => [f.id, f.run]), [['a', { code: bell, shots: 1024, seed: 7 }], ['b', undefined]])
-  // Hosted sampling takes wider circuits than a run from here: over six qubits there is no button.
+  // Over six qubits a hosted sampling carries its counts, which QuPai records instead of sampling again.
   const wide = n => JSON.stringify({ counts: { ['0'.repeat(n)]: 1024 }, shots: 1024, num_qubits: n, num_clbits: n, truncated: false })
-  for (const [n, offered] of [[6, true], [7, false]]) {
+  for (const [n, run] of [[6, { code: bell, shots: 1024, seed: 7 }], [7, { code: bell, shots: 1024, seed: 7, counts: { '0000000': 1024 } }]]) {
     let turn = figureEvents.start({}, { event: events[0] })
     turn = figureEvents.update({ state: turn }, { event: events[1] })
     turn = figureEvents.update({ state: turn }, { event: { type: 'tool/result', seq: 4, data: { turn: 1,
       message: { isError: false, source: { callId: 'a' }, content: [{ type: 'text', text: wide(n) }] } } } })
-    assert.equal(!!turn.figures[0].run, offered)
+    assert.deepEqual(turn.figures[0].run, run)
   }
 })
 
@@ -205,7 +307,7 @@ test('a run is prepared, previewed, confirmed and followed through the result ac
   await assert.rejects(preview(key, { provider: 'originq', ...source, target: 'WK_C180', shots: 1000 }, never),
     error => refused('preview-refused')(error) && error.detail === 'The device is offline.')
   preview_ = [202, { preview_job: { id: ids.job, state: 'compiling' } }]
-  await assert.rejects(preview(key, { provider: 'originq', ...source, target: 'WK_C180', shots: 1000 }, never), refused('too-wide'))
+  assert.deepEqual(await preview(key, { provider: 'originq', ...source, target: 'WK_C180', shots: 1000 }, never), { compiling: ids.job })
   for (const bad of [{ call: 'call_1' }, { thread: 'threads/../x' }, { target: '' }, { shots: 0 }, { provider: 'ibm' }]) {
     await assert.rejects(preview(key, { provider: 'originq', ...source, target: 'WK_C180', shots: 1000, ...bad }, never), refused('refused'))
   }
@@ -282,7 +384,7 @@ test('the page reaches these steps by a fixed list, signed in, and the model by 
   })
   const route = routes.get('/api/qupilot/hardware')
   assert.deepEqual(route.methods, ['POST'])
-  assert.deepEqual(Object.keys(actions), ['overview', 'save-key', 'devices', 'prepare', 'preview', 'execute', 'status', 'stop'])
+  assert.deepEqual(Object.keys(actions), ['overview', 'save-key', 'devices', 'prepare', 'preview', 'compiled', 'execute', 'status', 'stop'])
   assert.ok(!tools.some(name => /hardware|qpu|verif/i.test(name)))
   const call = (action, body, extra = '') => route.fetch(new Request(origin + route.path + extra, {
     method: 'POST', headers: action ? { 'X-QuPilot-Action': action } : {}, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),

@@ -1,6 +1,7 @@
 import { circuitFiles } from '../../../shared/figure-data.js'
 import { sampleData } from '../../../shared/sampling.js'
 import { liveData, rankingData } from '../../../shared/chip-data.js'
+import { circuitCode } from '../../../shared/qasm.js'
 
 const kindForTool = new Map([
   ['mcp__quspect__render_circuit_svg', 'circuit'],
@@ -12,9 +13,10 @@ const kindForTool = new Map([
 ])
 
 // What a run on a real processor would repeat: the circuit as code, with its shots, seed and bound parameters.
-// Only an ideal sampling of code is such a source. Anything else, or a call too large to carry, has no button.
+// An ideal sampling of code is such a source, and so is an emulated chip's: QuPai repeats it without noise. Anything
+// else, or a call too large to carry, has no button.
 export function sourceRun(mode, raw) {
-  if (mode !== 'ideal') return
+  if (mode !== 'ideal' && mode !== 'emulated') return
   let args = raw
   if (typeof raw === 'string') {
     if (raw.length > 98304) return
@@ -32,6 +34,32 @@ export function sourceRun(mode, raw) {
   return run
 }
 
+// The same for a run on this machine, from the circuit its script saved beside the counts. The counts go with it, so
+// that QuPai's repeat is known to be the circuit on the card before anything is compiled for a processor. Over six
+// qubits QuPai repeats nothing and records these counts, as it does for a run in its own sandbox.
+export function localRun(text, sample) {
+  if (!sample || sample.noisy || sample.partial) return
+  let saved
+  try { saved = JSON.parse(text) } catch { return }
+  const code = circuitCode(saved.qasm)
+  if (!code) return
+  if (sample.rows[0][0].length > repeats) return recorded({ code }, sample)
+  if (sample.seed !== undefined) return { code, shots: sample.shots, seed: sample.seed, counts: countsOnCard(sample) }
+}
+const repeats = 6
+const countsOnCard = sample => Object.fromEntries(sample.rows.filter(([, n]) => n))
+// QuPai takes a source of at most 64 KiB. One with more outcomes than fit has no button.
+function recorded(run, sample) {
+  const source = { ...run, shots: sample.shots, counts: countsOnCard(sample) }
+  if (JSON.stringify(source).length <= 60000) return source
+}
+// A hosted result's own source: an ideal sampling of any width, an emulated chip's up to what QuPai repeats.
+function hostedRun(mode, run, figure) {
+  if (!run || figure.kind !== 'counts' || figure.partial) return
+  if (!((figure.qubits ?? figure.rows[0][0].length) > repeats)) return run
+  if (mode === 'ideal') return recorded(run, figure)
+}
+
 // The figures of one result: one for a hosted tool, and the diagram, the counts and the ranking for a local run.
 function asFigures(mode, data) {
   if (!mode || data.message?.isError !== false) return []
@@ -41,7 +69,8 @@ function asFigures(mode, data) {
     if (mode === 'chips') return [liveData(meta.chips)].filter(Boolean)
     const files = circuitFiles(meta.files)
     const sample = mode === 'local' ? sampleData(meta.counts, mode) : null
-    return [files && { kind: 'circuit', files }, sample, mode === 'local' ? rankingData(meta.ranking) : null].filter(Boolean)
+    const run = localRun(meta.counts, sample)
+    return [files && { kind: 'circuit', files }, sample && { ...sample, ...(run ? { run } : {}) }, mode === 'local' ? rankingData(meta.ranking) : null].filter(Boolean)
   }
   const part = data.message.content?.[0]
   const sample = part?.type === 'text' ? sampleData(part.text, mode) : null
@@ -77,10 +106,9 @@ export const figureEvents = {
     if (!call || state.figures.some(f => f.call === id)) return state
     const made = asFigures(call.mode, data)
     if (!made.length) return state
-    // A run from here is compiled by QuPai's device service, which takes six qubits: a wider sampling has no button.
     const figures = [...state.figures, ...made.map((figure, i) => {
-      const run = figure.kind === 'counts' && !figure.partial && call.run && !(figure.qubits > 6) ? { run: call.run } : {}
-      return { ...figure, ...run, id: i ? id + ':' + i : id, call: id, seq: call.seq }
+      const run = hostedRun(call.mode, call.run, figure)
+      return { ...figure, ...(run ? { run } : {}), id: i ? id + ':' + i : id, call: id, seq: call.seq }
     })].sort((a,b) => a.seq - b.seq)
     return { ...state, figures, anchorSeq: state.anchorSeq ?? event.seq }
   },

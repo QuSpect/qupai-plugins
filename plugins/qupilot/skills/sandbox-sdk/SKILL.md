@@ -26,6 +26,7 @@ import json
 from importlib.metadata import version
 
 from quspect import QuantumCircuit
+from quspect.ir import QASM2ExportConfig, QASM2Exporter, QASM2ExportMode
 from quspect.simulation import Simulator
 from quspect.visualization import draw_svg_circuit
 
@@ -35,9 +36,10 @@ result = Simulator(seed=SEED).run(qc, shots=SHOTS)
 print(result.counts, result.num_shots)  # {'00': 527, '11': 497} 1024
 
 draw_svg_circuit(qc).to_file("bell.svg")
+qasm = QASM2Exporter(QASM2ExportConfig(mode=QASM2ExportMode.DECOMPOSE)).export(qc)
 with open("bell-counts.json", "w") as f:
     json.dump({"counts": result.counts, "shots": result.num_shots, "seed": SEED, "circuit": qc.name,
-               "num_qubits": qc.num_qubits, "quspect": version("quspect")}, f)
+               "num_qubits": qc.num_qubits, "quspect": version("quspect"), "qasm": qasm}, f)
 ```
 
 运行后调用一次 `show_result`，客户端会画出线路图和测量分布：
@@ -48,6 +50,8 @@ show_result(circuit="bell.svg", counts="bell-counts.json", source="bell.py")
 
 - `show_result` 只读取这些文件，不需要登录，不向 QuPai 发送任何内容，也不做计算。线路图和计数可以只给一个。
 - 计数文件可加 `label`（图的标题）、`parameters`（绑定的参数）、`noise`（噪声模型的简称，含噪模拟时必须写）。
+- `qasm` 是跑出这份计数的同一条线路，用于「真机执行」。理想采样都存上（最多 64 个量子比特），并写 `seed`；参数化线路先
+  `bind_parameters`，线路末尾用 `measure_all()`。含噪线路、中途测量不能上真机，不必存；导出报错时也略去它。
 - 不同结果超过 4096 种时，只保存最高频的 4096 种，并加 `"truncated": true`；`shots` 仍写实际次数。
 - 客户端没有 `show_result` 时，另存 `display_sampling(result).to_file("bell-counts.svg")`，给出文件路径。
 - 不要用它展示真机结果；真机结果用文字报告。

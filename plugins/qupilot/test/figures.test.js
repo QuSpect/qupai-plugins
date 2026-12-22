@@ -180,11 +180,11 @@ test('an emulated run is charted in DSH with its chip, and a changed noise is ne
   const [figure] = replay([call('e', 'emulate_on_device', 1), event])
   assert.equal(figure.kind, 'counts')
   assert.equal(figure.chip.name, 'QZ01-repetition_code')
-  // A run on a real processor starts from an ideal sampling only.
+  // This call carries no circuit code, so there is nothing to run on a processor.
   assert.equal(figure.run, undefined)
 })
 
-test('one local run draws its diagram and its counts, says it is local and offers no hardware run', () => {
+test('one local run draws its diagram and its counts, says it is local and has no hardware run without its circuit', () => {
   const local = { counts: bell.counts, shots: 1024, seed: 7, circuit: 'bell', num_qubits: 2, quspect: '0.6.4' }
   const shown = (meta, id = 'mine') => [{ ...call(id, 'show_result', 4), data: { ...call(id, 'show_result', 4).data, arguments: '{"code":"qc.h(0)"}' } },
     result(id, { quspect: { version: 1, kind: 'local', ...meta } })]
