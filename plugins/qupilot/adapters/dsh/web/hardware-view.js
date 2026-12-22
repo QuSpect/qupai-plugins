@@ -68,6 +68,7 @@ export function hardwareRuns(React, t, icon) {
         'QuPai 模拟这条线路得到的计数与卡片上的不一致，因此没有准备真机任务。请在本机重新运行这条线路。')
       case 'slow': return t('QuPai is taking too long to repeat this simulation. Try again later.', 'QuPai 重新运行这次模拟用时过长，请稍后重试。')
       case 'too-wide': return t('This QuPai does not compile circuits of more than 6 qubits from a plugin yet.', '当前 QuPai 还不支持从插件编译超过 6 个量子比特的线路。')
+      case 'no-route': return t('Your organization cannot compile circuits of more than 6 qubits for ' + name + ' on QuPai yet. Ask its administrator.', '你的组织还不能在 QuPai 上为 ' + name + ' 编译超过 6 个量子比特的线路，请联系管理员。')
       case 'compile-slow': return t('QuPai is still compiling this circuit. Try again later.', 'QuPai 仍在编译这条线路，请稍后重试。')
       case 'preview-refused': return t('The circuit did not compile for this device.', '线路没能编译到这台设备。') + more
       case 'refused': return t('The request was not accepted.', '请求未被接受。') + more

@@ -127,6 +127,8 @@ test('a wider run is recorded, compiled in the sandbox and previewed under its j
   await assert.rejects(next(), refused('preview-refused'))
   first = [403, { type: 'urn:qupai:problem:forbidden', detail: "only the member's own sign-in compiles a hardware run in the conversation's sandbox" }]
   await assert.rejects(ask(), refused('too-wide'))
+  first = [503, { type: 'urn:qupai:problem:unavailable', detail: "the cloud's route cannot take the run now: no originq route you may use" }]
+  await assert.rejects(ask(), refused('no-route'))
 })
 
 test('a local run goes on only when QuPai repeats the counts on its card', async t => {

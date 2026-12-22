@@ -247,6 +247,8 @@ function previewOf(answer, secret) {
   if (answer.status === 202 && uuid.test(String(data?.preview_job?.id))) return { compiling: data.preview_job.id }
   // A QuPai that starts that sandbox only for its own page says so.
   if (answer.status === 403 && /compiles a hardware run/.test(data?.detail)) throw new HardwareError('too-wide')
+  // The sandbox reads the vendor's devices through a route each organization is admitted to.
+  if (answer.status === 503 && /no \S+ route you may use/.test(data?.detail)) throw new HardwareError('no-route')
   if (answer.status !== 200 || !record(data)) throw refusal(answer, secret)
   const said = Array.isArray(data.content) ? data.content.filter(b => b?.type === 'text' && typeof b.text === 'string').map(b => b.text).join('\n') : ''
   if (data.isError) throw new HardwareError('preview-refused', note(said, secret))
