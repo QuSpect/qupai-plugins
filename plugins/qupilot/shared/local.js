@@ -18,7 +18,7 @@ export const showResult = {
     + 'Call it once after the script has run. It only reads the saved files. It needs no sign-in, sends nothing to QuPai and runs no simulation. '
     + 'circuit is an SVG saved with draw_svg_circuit(qc).to_file(...). counts is a JSON object with counts and shots, and optionally '
     + 'seed, num_qubits, circuit (its name), label, parameters, noise (a short name of the noise model), quspect (the SDK version) and qasm (the circuit as OpenQASM 2.0, '
-    + 'which lets the user take an ideal run of up to six qubits to a real processor). '
+    + 'which lets the user take an ideal run to a real processor). '
     + 'Over 4096 different outcomes, save the most frequent 4096 and add "truncated": true. source is the script. ranking is the file rank_chips of the real-chips skill wrote. '
     + 'For simulations only: report a run on a real chip in text.',
   inputSchema: {

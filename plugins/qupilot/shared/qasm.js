@@ -11,11 +11,15 @@ const gates = {
 const number = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/
 const reference = /^([a-z]\w*)\[(\d{1,3})\]$/
 
-export function circuitCode(qasm, limit = 6) {
+// QuPai reads at most 300 lines and 2000 syntax nodes, so the calls are chained, some to a line.
+const perLine = 20, nodeLimit = 1900
+
+export function circuitCode(qasm, limit = 64) {
   if (typeof qasm !== 'string' || qasm.length > 65536) return
   const statements = qasm.replace(/\/\/[^\n]*/g, '').split(';').map(s => s.trim())
   if (statements.shift() !== 'OPENQASM 2.0' || statements.pop() !== '') return
-  const lines = ['qc = QuantumCircuit()'], measured = new Set()
+  const calls = [], measured = new Set()
+  let nodes = 20
   let q, c
   // The number of the bit a name like q[2] gives, in its own register.
   const bit = (text, register) => {
@@ -43,13 +47,17 @@ export function circuitCode(qasm, limit = 6) {
     if (!call || measured.size) return
     const wires = call[3].split(',').map(text => bit(text, q))
     if (wires.includes(undefined) || new Set(wires).size !== wires.length) return
-    if (call[1] === 'barrier') { lines.push('qc.barrier(' + wires.join(', ') + ')'); continue }
+    if (call[1] === 'barrier') { calls.push('barrier(' + wires.join(', ') + ')'); nodes += 3 + wires.length; continue }
     const gate = Object.hasOwn(gates, call[1]) ? gates[call[1]] : undefined
     const angles = call[2] === undefined ? [] : call[2].split(',').map(text => text.trim())
     if (!gate || angles.length !== gate[0] || wires.length !== gate[1] || !angles.every(text => number.test(text) && Number.isFinite(Number(text)))) return
-    lines.push('qc.' + (gate[2] ?? call[1]) + '(' + [...angles.map(Number), ...wires].join(', ') + ')')
+    calls.push((gate[2] ?? call[1]) + '(' + [...angles.map(Number), ...wires].join(', ') + ')')
+    nodes += 3 + 3 * angles.length + wires.length
   }
   if (!q || q.size < 1 || q.size > limit || c?.size !== q.size || measured.size !== q.size) return
-  lines.push('qc.measure_all()')
+  calls.push('measure_all()')
+  const lines = ['qc = QuantumCircuit()']
+  for (let i = 0; i < calls.length; i += perLine) lines.push('qc.' + calls.slice(i, i + perLine).join('.'))
+  if (nodes + 4 * lines.length > nodeLimit) return
   return lines.join('\n')
 }

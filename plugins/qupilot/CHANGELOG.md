@@ -6,8 +6,13 @@ All notable changes to QuPilot (`@quspect/qupilot`) are recorded here. The forma
 
 ### Added
 
-- **Run on hardware** is under a local run too. Since 0.1.15 the model runs circuits on the user's machine first, and those results had no button. The script now saves its circuit as OpenQASM 2.0 (`qasm`) beside the counts and the seed; the plugin turns it into circuit code when the user presses the button. Before anything is compiled, QuPai simulates that circuit with the same shots and seed, and its counts must be those on the card. Ideal runs of up to six qubits, with every qubit measured at the end. Nothing leaves the machine before the button is pressed.
-- An emulated chip's result has the button as well, so a user can compare the emulation with the chip.
+- **Run on hardware** is under a local run too. Since 0.1.15 the model runs circuits on the user's machine first, and those results had no button. The script now saves its circuit as OpenQASM 2.0 (`qasm`) beside the counts and the seed; the plugin turns it into circuit code when the user presses the button. Before anything is compiled, QuPai simulates that circuit with the same shots and seed, and its counts must be those on the card. With every qubit measured at the end. Nothing leaves the machine before the button is pressed.
+- Circuits of more than six qubits, up to 64, can go to a real processor. As on QuPai's own page, the wide simulation is not repeated: QuPai records the counts on the card, compiles the circuit in a sandbox while the dialog waits, and shows the compiled run to confirm.
+- An emulated chip's result of up to six qubits has the button as well, so a user can compare the emulation with the chip.
+
+### Requires
+
+- For more than six qubits, a QuPai that lets a plugin's hardware conversation start a sandbox compile. On an earlier QuPai the dialog says so, and circuits of up to six qubits work as before.
 
 ## 0.1.17 (2026-12-21)
 

@@ -211,9 +211,13 @@ export async function prepare(secret, { provider, run, thread, title }, signal) 
     if (!items || items.length > 1024 || !items.every(([, value]) => Number.isFinite(value))) throw new HardwareError('refused')
     args.parameters = run.parameters
   }
-  // A local run's counts, at most the 64 outcomes of six qubits. The same circuit, shots and seed give the same ones.
+  // The counts on the card. Up to six qubits QuPai repeats the run: the same circuit, shots and seed give the same
+  // ones. A wider run it does not repeat: it records them beside the circuit, as for a run in its own sandbox.
   const expected = run.counts === undefined ? undefined : record(run.counts) ? Object.entries(run.counts) : []
-  if (expected && (!expected.length || expected.length > 64 || !expected.every(([state, n]) => /^[01]{1,6}$/.test(state) && positive(n)))) throw new HardwareError('refused')
+  if (expected && (!expected.length || expected.length > 4096
+    || !expected.every(([state, n]) => /^[01]{1,64}$/.test(state) && state.length === expected[0][0].length && positive(n)))) throw new HardwareError('refused')
+  const recording = expected?.[0][0].length > 6
+  if (recording) { args.counts = run.counts; delete args.shots; delete args.seed }
   if (thread === undefined) {
     const made = await ask(secret, 'POST', '/v1/threads', { ...product, title: typeof title === 'string' ? title.slice(0, 80) : '', kind: 'action' }, signal)
     // A QuPai that does not take a source from a plugin yet does not know the kind, and makes no conversation.
@@ -230,7 +234,7 @@ export async function prepare(secret, { provider, run, thread, title }, signal) 
   if (started.status !== 202 || !uuid.test(String(started.data?.id))) throw refusal(started, secret)
   await turnEnd(secret, started.data.id, signal)
   const call = 'source-' + request
-  if (expected) {
+  if (expected && !recording) {
     const counts = Object.entries(await repeated(secret, started.data.id, call, signal)).filter(([, n]) => n)
     if (counts.length !== expected.length || !counts.every(([state, n]) => run.counts[state] === n)) throw new HardwareError('differs')
   }
@@ -239,7 +243,10 @@ export async function prepare(secret, { provider, run, thread, title }, signal) 
 
 function previewOf(answer, secret) {
   const data = answer.data
-  if (answer.status === 202) throw new HardwareError('too-wide')
+  // Over six qubits the circuit is compiled in a sandbox of QuPai's, which takes a minute or two: compiled() asks for it.
+  if (answer.status === 202 && uuid.test(String(data?.preview_job?.id))) return { compiling: data.preview_job.id }
+  // A QuPai that starts that sandbox only for its own page says so.
+  if (answer.status === 403 && /compiles a hardware run/.test(data?.detail)) throw new HardwareError('too-wide')
   if (answer.status !== 200 || !record(data)) throw refusal(answer, secret)
   const said = Array.isArray(data.content) ? data.content.filter(b => b?.type === 'text' && typeof b.text === 'string').map(b => b.text).join('\n') : ''
   if (data.isError) throw new HardwareError('preview-refused', note(said, secret))
@@ -269,6 +276,17 @@ export async function preview(secret, { provider, thread, turn, call, target, sh
     arguments: { target, shots, layout_mode: 'auto', qids: [], ...(named ? { provider } : {}) },
   }, signal)
   return previewOf(answer, secret)
+}
+
+// A circuit QuPai is compiling in its sandbox: the preview once it is done.
+export async function compiled(secret, { thread, job }, signal) {
+  const answer = await ask(secret, 'GET', '/v1/threads/' + id(thread) + '/tool-actions/preview-jobs/' + id(job), undefined, signal)
+  if (answer.status !== 200) throw refusal(answer, secret)
+  const { state, preview: made, error } = record(answer.data) ? answer.data : {}
+  if (state === 'compiling') return { compiling: job }
+  if (state === 'failed') throw new HardwareError('preview-refused', note(error, secret))
+  if (state !== 'ready' || made?.preview_id !== job) throw new HardwareError('unavailable')
+  return previewOf({ status: 200, data: { structuredContent: made } }, secret)
 }
 
 // The user's confirmation of that preview: QuPai sends it to the vendor with the user's key. `request` makes a
@@ -400,4 +418,4 @@ export async function follow({ run, provider, zh }, { secret, signal, progress =
   }
 }
 
-export const actions = Object.freeze({ overview, 'save-key': saveKey, devices, prepare, preview, execute, status, stop })
+export const actions = Object.freeze({ overview, 'save-key': saveKey, devices, prepare, preview, compiled, execute, status, stop })
