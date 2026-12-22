@@ -10,7 +10,7 @@ import { buildPreview } from './build-client.mjs'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const built = await build({
   absWorkingDir: root, entryPoints: ['adapters/native/stdio.js'], outfile: 'dist/qupilot-mcp.cjs',
-  bundle: true, platform: 'node', format: 'cjs', target: 'node22',
+  bundle: true, platform: 'node', format: 'cjs', target: 'node22', loader: { '.py': 'text' },
   plugins: [{
     name: 'qupilot-preview',
     setup(builder) {

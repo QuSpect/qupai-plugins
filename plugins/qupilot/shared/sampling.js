@@ -1,6 +1,6 @@
-const record = v => v !== null && typeof v === 'object' && !Array.isArray(v)
-const natural = n => Number.isSafeInteger(n) && n >= 0
-const cleanLabel = v => typeof v === 'string' && v.trim() && v.length <= 240 &&
+export const record = v => v !== null && typeof v === 'object' && !Array.isArray(v)
+export const natural = n => Number.isSafeInteger(n) && n >= 0
+export const cleanLabel = v => typeof v === 'string' && v.trim() && v.length <= 240 &&
   !/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/.test(v) ? v.trim() : undefined
 
 // An emulated run names its chip, the calibration's day and what the caller changed of the

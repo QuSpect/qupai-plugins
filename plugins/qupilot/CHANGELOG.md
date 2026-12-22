@@ -2,6 +2,14 @@
 
 All notable changes to QuPilot (`@quspect/qupilot`) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org).
 
+## 0.1.16 (2026-12-21)
+
+### Added
+
+- `live_chips` shows the real chips a signed-in user can reach, read with their own vendor keys saved in QuPai: online or not, qubits, tasks waiting and the vendor's estimate of the wait. DeepSeek Harness draws it as a card. A vendor without a key, or one that refuses it or does not answer, is named with the reason and never hides the others.
+- `chip_calibration` saves the current calibration of up to eight chips as JSON files on this machine: couplers, T1, T2, and the gate, CZ and readout fidelities. Both tools only read: they start no job.
+- The `real-chips` skill finds the best chip for a circuit. Its script `rank_chips.py`, which `chip_calibration` saves beside the calibrations, compiles the circuit on the best-calibrated regions of each chip and estimates the fidelity, on this machine. `show_result` takes the `ranking.json` it writes and shows a table with the queue beside the estimate, as a card in DeepSeek Harness and as a preview page in Codex and Claude Code.
+
 ## 0.1.15 (2026-12-21)
 
 ### Added

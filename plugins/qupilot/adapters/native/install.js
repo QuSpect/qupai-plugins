@@ -79,7 +79,7 @@ export function materialize(adapter, dir) {
   const skills = join(root, 'skills')
   cpSync(join(source, 'skills'), skills, { recursive: true, filter: file => {
     const stat = lstatSync(file)
-    return stat.isDirectory() || (stat.isFile() && /\.(md|yaml)$/.test(file))
+    return stat.isDirectory() || (stat.isFile() && /\.(md|yaml|py)$/.test(file))
   } })
   for (const skill of readdirSync(skills)) {
     const file = join(skills, skill, 'SKILL.md')

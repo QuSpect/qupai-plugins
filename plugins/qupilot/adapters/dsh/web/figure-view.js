@@ -1,5 +1,6 @@
 import { figureEvents } from './figures.js'
 import { distribution, tableText } from '../../../shared/distribution.js'
+import { chipPercent, chipQueue, chipState, chipTable } from '../../../shared/chip-text.js'
 import { hardwareRuns } from './hardware-view.js'
 
 const icons = {
@@ -342,13 +343,61 @@ export function registerFigures(ctx, React, css) {
         h('dl', null, data.parameters.map(([k,v]) => h(React.Fragment, { key:k }, h('dt',null,k), h('dd',null,v))))))
   }
 
+  // The vendors' chips: as they are now, or ranked for one circuit by the fidelity this machine estimated.
+  // One table for both, so the figures can be read, copied and compared without a second chart.
+  function Chips({ data }) {
+    const { rows, ranked } = data
+    const kind = ranked ? t('Best chip', '最合适的芯片') : t('Real chips', '真机芯片')
+    const title = ranked ? data.circuit || t('Ranking', '排序') : t('Now', '当前状态')
+    const read = rows.map(row => row.read).filter(Boolean).sort()[0]
+    const facts = [
+      ranked ? t('Local run', '本机运行') + (data.version ? ' · QuSpect ' + data.version : '') : null,
+      ranked && data.qubits != null ? data.qubits + t(' qubits', ' 个量子比特') : null,
+      !ranked ? rows.filter(row => row.online === true).length + ' / ' + rows.length + t(' online', ' 在线') : null,
+      read ? t('Chips read ', '芯片读取于 ') + new Date(read).toLocaleString(t('en-US', 'zh-CN'), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : null,
+    ].filter(Boolean)
+    const assumed = ranked && rows.some(row => row.assumed)
+    const columns = [
+      ...(ranked ? [[t('Estimated fidelity', '估计保真度'), 'fidelity'], [t('CZ gates', 'CZ 门'), 'gates']] : []),
+      [t('State', '状态'), 'state'],
+      ...(ranked ? [] : [[t('Qubits', '量子比特'), 'qubits']]),
+      [t('Queue', '排队'), 'queue'],
+      ...(ranked ? [[t('Calibrated', '校准日期'), 'day']] : []),
+    ]
+    const cell = (row, name) => {
+      if (name === 'fidelity') return h('div', { className: 'qs-meter', title: t('On qubits ', '所用量子比特 ') + row.placed.join(', ') },
+        h('div', null, h('i', { style: { width: 100 * row.fidelity + '%' } })), h('b', null, chipPercent(row.fidelity) + (row.assumed ? ' *' : '')))
+      if (name === 'state') return h('span', { className: 'qs-state', 'data-online': String(row.online) }, chipState(row, t))
+      if (name === 'queue') return chipQueue(row, t)
+      if (name === 'qubits') return row.qubits ?? '–'
+      return row[name] ?? '–'
+    }
+    return h('figure', { className: 'qs-card', 'data-kind': 'chips', 'aria-label': kind + ' ' + title },
+      h('figcaption', { className: 'qs-head' },
+        h('span', { className: 'qs-kind' }, kind),
+        h('span', { className: 'qs-title', title }, title),
+        h('div', { className: 'qs-actions' }, h(Copy, { text: chipTable(data, '\t') }),
+          h(Download, { items: [['CSV', () => save(ranked ? 'chip-ranking.csv' : 'chips.csv', chipTable(data, ','), 'text/csv;charset=utf-8')]] }))),
+      h('div', { className: 'qs-facts' }, facts.map((v, i) => h('span', { key: i }, v))),
+      h('div', { className: 'qs-panel' },
+        h('div', { className: 'qs-scroll', tabIndex: rows.length > 10 ? 0 : undefined }, h('table', { className: 'qs-chips' },
+          h('thead', null, h('tr', null, h('th', { scope: 'col' }, t('Chip', '芯片')), columns.map(([text, name]) => h('th', { key: name, scope: 'col', 'data-col': name }, text)))),
+          h('tbody', null, rows.map(row => h('tr', { key: row.chip, 'data-online': String(row.online) },
+            h('th', { scope: 'row' }, row.target, h('small', null, t(row.vendor.en, row.vendor.zh))),
+            columns.map(([, name]) => h('td', { key: name, 'data-col': name }, cell(row, name)))))))),
+        ranked && h('p', { className: 'qs-note' }, t('Estimated from the published gate and readout fidelities. Decay while a qubit waits is not counted.',
+          '按厂商公布的门保真度和读出保真度估计，不含等待期间的退相干。')
+          + (assumed ? t(' * A missing figure took the chip’s median.', ' * 缺少的数据用该芯片的中位数代替。') : '')),
+        ranked && data.left.map(item => h('p', { key: item.chip, className: 'qs-note' }, t('Not ranked: ', '未排序：') + item.chip + ' · ' + item.reason))))
+  }
+
   function Figures({ node }) {
     const all = node.data
     if (!all?.length) return null
     let run = 0
     return h('section', { className: 'qs-figures', 'aria-label': t('QuSpect results', 'QuSpect 结果') },
       h('style', null, css),
-      all.map(data => data.kind === 'circuit' ? h(Circuit, { key:data.id, data }) :
+      all.map(data => data.kind === 'circuit' ? h(Circuit, { key:data.id, data }) : data.kind === 'chips' ? h(Chips, { key:data.id, data }) :
         h(Counts, { key:data.id, data, number: ++run })))
   }
 
@@ -369,7 +418,7 @@ export function registerFigures(ctx, React, css) {
       }
     })
     let count = 0
-    const runs = (figures ?? []).flatMap(data => data.kind === 'circuit' ? [] : [{ data, number: ++count }]).filter(item => item.data.run)
+    const runs = (figures ?? []).flatMap(data => data.kind !== 'counts' ? [] : [{ data, number: ++count }]).filter(item => item.data.run)
     if (!runs.length) return null
     return h('section', { className: 'qs-figures qs-tail', 'aria-label': t('Run on hardware', '真机执行') },
       h('style', null, css),

@@ -8,8 +8,8 @@
 QuPilot 把基于 [QuSpect](https://pypi.org/project/quspect/) 的量子线路设计、模拟和优化带到 **DeepSeek Harness (DSH) Web、Codex 和 Claude Code**。你继续使用各客户端自己的模型和对话。
 
 - **先在你的电脑上运行。** 不论是否登录，模型都编写 QuSpect 代码，在你的电脑上运行开源 SDK。不需要账号。
-- **电脑做不到的交给 QuPai。** 登录 QuPai 后增加 24 个经过审查的 QuSpect 工具：按真机公布的校准数据仿真真机，准备真机任务，以及在无法运行 Python 的机器上绘图、采样、编译和优化。
-- **给模型用的技能。** 8 个技能涵盖线路 API、常用线路、VQE 和 QAOA、QUBO 和 Ising 模型、最大割、本地 SDK 用法、LogicQubit 真机，以及 74 个量子算法的索引。
+- **电脑做不到的交给 QuPai。** 登录 QuPai 后可以看到真机的当前状态（是否在线、排队、校准），并增加 24 个经过审查的 QuSpect 工具：按真机公布的校准数据仿真真机，准备真机任务，以及在无法运行 Python 的机器上绘图、采样、编译和优化。
+- **给模型用的技能。** 8 个技能涵盖线路 API、常用线路、VQE 和 QAOA、QUBO 和 Ising 模型、最大割、本地 SDK 用法、真机的选择与使用，以及 74 个量子算法的索引。
 - **看得懂的结果。** DSH 在对话中显示线路图和测量分布卡片。Codex 和 Claude Code 生成可离线查看的预览页。
 
 <p align="center">
@@ -54,13 +54,19 @@ QuPilot 把基于 [QuSpect](https://pypi.org/project/quspect/) 的量子线路�
 
 模型先做理想采样，再按芯片公布的校准做仿真，然后每次只改善一类误差（CZ、读出、相干时间）重跑，最后放大芯片噪声并外推回零。这些全部是仿真：卡片上写明芯片和校准日期，噪声被放大或改写过的运行会标出**非校准状态**和所改的内容。改变噪声需要 QuPai 的 QuSpect 工具为 0.15.0 或更高版本；更早的版本只能按校准状态仿真。
 
+登录并在 QuPai 保存了自己的厂商密钥后，可以为线路选芯片：
+
+> 现在有哪些真机在线？5 比特 GHZ 线路用哪台最好？
+
+模型通过 QuPai 读取芯片状态和候选芯片的校准，然后在你的电脑上把线路编译到每台芯片，按估计保真度排序，并列出排队情况。整个过程只读，不提交任务，不产生费用。见[选真机](#选真机)。
+
 ## 在你的电脑上运行
 
 没有 QuPai 账号也能用。本机能算的计算都留在本机，是否登录都一样。模型按 `sandbox-sdk` 技能把线路写成 Python 脚本，在你的电脑上运行开源的 [`quspect`](https://pypi.org/project/quspect/)，并报告脚本的真实输出。这期间不会向 QuPai 发送任何内容。
 
 - 装有 `uv` 时不会改动当前 Python 环境，否则模型用 pip 安装 `quspect`。
 - 本地运行把线路图存为工作区里的 SVG 文件，把计数存为 JSON 文件。`show_result` 工具读取它们，显示与线上结果相同的卡片或页面，并标明 **本机运行**。这个工具在本机运行，不需要登录。
-- 模型在三种情况下使用 QuPai 的工具：仿真一块真机、准备真机任务、本机无法完成计算。你也可以直接要求使用 QuPai。
+- 模型在四种情况下使用 QuPai 的工具：查看真机的当前状态、仿真一块真机、准备真机任务、本机无法完成计算。你也可以直接要求使用 QuPai。
 
 ## 连接 QuPai
 
@@ -130,6 +136,14 @@ QuPilot 把基于 [QuSpect](https://pypi.org/project/quspect/) 的量子线路�
 
 <p align="center"><sub>Bell 线路及其 1024 次测量的结果页。</sub></p>
 
+## 选真机
+
+有两个工具读取真机。`live_chips` 列出你能用的芯片：是否在线、量子比特数、排队任务数和厂商预计的等待时间。`chip_calibration` 把最多 8 台芯片的校准存成你电脑上的 JSON 文件。QuPai 用你保存在那里的密钥向厂商读取（逻辑比特、北京量子院夸父、本源量子、天衍），没有密钥的厂商会注明，不会读取。密钥请在 QuPai 或「真机执行」卡片里保存，不要写进对话。
+
+排序是计算，所以在你的电脑上做。`chip_calibration` 会把 `real-chips` 技能的脚本 `rank_chips.py` 存在校准文件旁边：它把线路编译到每台芯片校准最好的几块区域，再把公布的门保真度和读出保真度相乘。`show_result` 在 DSH 中把排序画成卡片，在 Codex 和 Claude Code 中生成页面。DSH 也会把 `live_chips` 画成卡片。
+
+估计值用来比较芯片。它不含量子比特等待期间的退相干，深线路在真机上会更差。
+
 ## 真机执行
 
 在 DeepSeek Harness 中登录 QuPai 后，用 QuPai 工具完成的理想采样，回答下方有 **真机执行** 按钮。本地运行的结果没有这个按钮：请模型为真机准备这条线路，它会先在 QuPai 上采样。模型不能点它，也没有任何工具可以提交真机任务。
@@ -146,13 +160,13 @@ QuPilot 把基于 [QuSpect](https://pypi.org/project/quspect/) 的量子线路�
 
 - 线上工具都是模拟，真机仿真也一样：它按芯片公布的噪声计算。QuPilot 的工具不提交真机任务。真机任务由你自己发起：在 DeepSeek Harness 中用[真机执行](#真机执行)，或者在 LogicQubit 真机上由本机脚本在你于 QuPai 开启的芯片会话里提交（`real-chips` 技能）。
 - 线上采样最多支持 20 个量子比特(精确密度矩阵噪声 11 个)，变分工具 23 个，每次调用 35 秒。本地运行只受你的电脑的内存和时间限制。
-- QuPilot 适配 24 个经过审查的 QuSpect 工具，实际可用范围由服务和你的权限决定。
+- QuPilot 适配 24 个经过审查的 QuSpect 工具，另有两个读取厂商芯片的工具，实际可用范围由服务和你的权限决定。
 
 ## 数据与隐私
 
 - **客户端始终由你掌控。** 模型、工具和对话由所选客户端管理。QuPilot 不调用 QuPai 模型，也不启动 QuPai 沙箱。
 - **本地运行不出本机。** 不论是否登录，都不向 QuPai 发送任何内容。`show_result` 只读取交给它的文件。
-- **线上工具的参数只发往一个地址。** QuPilot 把参数发往 `https://qupai.quspect.com/mcp/quspect`，并把结果返回给客户端。模型用量和线上计算分别遵循各自账号的规则。
+- **线上工具的参数只发往 QuPai。** QuPilot 把参数发往 `https://qupai.quspect.com/mcp/quspect`，并把结果返回给客户端。`live_chips` 和 `chip_calibration` 向同一主机查询厂商的芯片，请求中不含你的线路，厂商密钥始终留在 QuPai。模型用量和线上计算分别遵循各自账号的规则。
 - **登录凭据是个人密钥。** 浏览器授权签发个人密钥，其服务端权限可能超出 QuSpect。DSH 把它保存在自己的凭据存储中，账号面板可读取你的显示名称。Codex 和 Claude Code 各自使用 `~/.qupilot/accounts/` 下的文件，在 POSIX 系统上仅当前用户可读（文件 0600、目录 0700）。请妥善保护该目录。
 - **断开只影响本机当前客户端。** 其他客户端和 QuPai CLI 保持登录。如需撤销密钥，请前往 QuPai 的 设置 › API 密钥。
 - **记录保留在磁盘上。** 会话、工作区和本地结果中可能包含线路源码和测量数据。
@@ -179,10 +193,10 @@ npm test
 npm pack
 ```
 
-`npm pack` 生成 DSH 用的 `client.js`、Codex 和 Claude Code 用的 `dist/`，并写出 `quspect-qupilot-0.1.15.tgz`。发版前可以这样试用该安装包：
+`npm pack` 生成 DSH 用的 `client.js`、Codex 和 Claude Code 用的 `dist/`，并写出 `quspect-qupilot-0.1.16.tgz`。发版前可以这样试用该安装包：
 
 ```sh
-archive="$PWD/quspect-qupilot-0.1.15.tgz"
+archive="$PWD/quspect-qupilot-0.1.16.tgz"
 
 # DSH Web，使用干净的配置
 dsh plugin --profile web add "$archive"

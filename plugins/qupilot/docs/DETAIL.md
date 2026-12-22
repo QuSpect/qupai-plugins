@@ -15,12 +15,13 @@
 - Draw a Bell circuit and simulate 1,024 measurements with seed 7. Show the diagram and the distribution.
 - Add an X gate to q0 just before measurement. Redraw, resample and compare.
 - Signed in: run a 5-qubit GHZ circuit on the emulator of LogicQubit's QZ01 beside the ideal result. Which of the chip's errors costs the most?
+- Signed in, with a vendor key saved in QuPai: which real chips are online now, and which one is best for a 5-qubit GHZ circuit?
 
 ## On this machine and on QuPai
 
 - **On this machine, always first.** The model writes QuSpect code and runs the open-source SDK on this machine, which needs Python 3.10 or later. The result appears as circuit and measurement cards in the conversation. No sign-in is needed and nothing is sent to QuPai.
 - **On QuPai, for the rest.** Signing in adds 24 hosted QuSpect tools. A device emulator runs a circuit with a real chip's published noise (LogicQubit's QZ01 first). The others draw, sample, compile and optimize where this machine cannot: sampling up to 20 qubits and the variational tools 23.
-- **Real chips.** QuPilot's tools only simulate. In DSH Web, signed in, a finished ideal sampling by QuPai's tools has **Run on hardware** under the answer: choose a vendor, enter your own API key for it, choose a device and confirm the compiled run (circuits of up to six qubits). To run on LogicQubit's chips from a script, open a chip session for one of your keys in QuPai; a script on this machine then sends the job there.
+- **Real chips.** With your own vendor keys saved in QuPai, `live_chips` shows which chips are online and their queue, and `chip_calibration` saves their calibration on this machine, where the model ranks them for your circuit. Both only read. QuPilot's other tools simulate. In DSH Web, signed in, a finished ideal sampling by QuPai's tools has **Run on hardware** under the answer: choose a vendor, enter your own API key for it, choose a device and confirm the compiled run (circuits of up to six qubits). To run on LogicQubit's chips from a script, open a chip session for one of your keys in QuPai; a script on this machine then sends the job there.
 
 ## Sign in
 

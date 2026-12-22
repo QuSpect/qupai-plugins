@@ -1,7 +1,8 @@
 import { circuitFiles } from '../../shared/figure-data.js'
 import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
-import { currentMember } from '../../shared/account.js'
+import { currentMember, SignInError } from '../../shared/account.js'
+import { chipCalibration, chipProblem, chipTools, liveChips } from '../../shared/chips.js'
 import { localResult, localSummary, showResult } from '../../shared/local.js'
 import { allowed, checkQubo, circuitNames, connect, displayedCircuit } from '../../shared/quspect.js'
 
@@ -9,6 +10,9 @@ import { allowed, checkQubo, circuitNames, connect, displayedCircuit } from '../
 const guide = ['../../prompts/qupilot.md', './prompt.md']
   .map(file => readFileSync(new URL(file, import.meta.url), 'utf8').trim()).join('\n\n')
 const prefix = 'mcp__quspect__'
+const ranker = readFileSync(new URL('../../skills/real-chips/scripts/rank_chips.py', import.meta.url), 'utf8')
+// QuPai's own reading of the vendors' chips is loaded beside the reviewed QuSpect tools.
+const offered = [...allowed, ...chipTools.map(tool => tool.name)]
 // Not an error: a signed-out conversation continues on the user's machine.
 const signedOut = 'QuPai is not connected, so no hosted QuSpect tool was loaded. Continue locally: read the '
   + 'sandbox-sdk skill, write the circuit as a Python script, run QuSpect on this machine and draw its files with '
@@ -44,13 +48,19 @@ const circuitOutput = {
   },
 }
 
-async function saveCircuit(ctx, exec, result) {
+// Where this conversation may write, by its own workspace policy.
+async function workspace(ctx, exec) {
   if (!exec.agent || exec.host) throw new Error('Cannot save QuSpect files in this session.')
-  const files = displayedCircuit(result)
-  if (!files) throw new Error('No safe QuSpect diagram was returned.')
   const cwd = await ctx.workingDirectory.ensure(exec.agent, exec.signal)
   const policy = ctx.get('sandboxPolicy')?.resolve({ session: exec.agent.session })
   if (ctx.fs.sandboxMode !== undefined && !policy) throw new Error('Missing DSH workspace policy.')
+  return { cwd, policy }
+}
+
+async function saveCircuit(ctx, exec, result) {
+  const files = displayedCircuit(result)
+  if (!files) throw new Error('No safe QuSpect diagram was returned.')
+  const { cwd, policy } = await workspace(ctx, exec)
   const folder = 'quspect-' + randomUUID()
   const saved = []
   for (const [path, key] of Object.entries(circuitNames)) {
@@ -95,16 +105,52 @@ function localTool(ctx) {
     output: {
       schema: {
         type: 'object', additionalProperties: false, required: ['summary'],
-        properties: { summary: { type: 'string' }, svg: { type: 'string' }, source: { type: 'string' }, counts: { type: 'string' } },
+        properties: { summary: { type: 'string' }, svg: { type: 'string' }, source: { type: 'string' }, counts: { type: 'string' },
+          ranking: { type: 'string' } },
       },
       render: (_, value) => [{ type: 'text', text: value.summary }],
-      presentationMeta: (_, { svg, source, counts }) => ({ quspect: { version: 1, kind: 'local',
-        ...(svg ? { files: circuitFiles({ svg, source }) } : {}), ...(counts ? { counts } : {}) } }),
+      presentationMeta: (_, { svg, source, counts, ranking }) => ({ quspect: { version: 1, kind: 'local',
+        ...(svg ? { files: circuitFiles({ svg, source }) } : {}), ...(counts ? { counts } : {}), ...(ranking ? { ranking } : {}) } }),
     },
     async execute(args, exec) {
       const result = await localResult(args, await readLocal(ctx, exec))
       return { summary: 'DSH Web shows this local run as cards.\n' + localSummary(result), ...result.files,
-        ...(result.counts ? { counts: result.counts } : {}) }
+        ...(result.counts ? { counts: result.counts } : {}), ...(result.ranking ? { ranking: result.ranking } : {}) }
+    },
+  }
+}
+
+// The chips are read with the account that is signed in now, and a file goes into this conversation's workspace.
+function chipTool(ctx, { name, description, inputSchema }) {
+  const live = name === 'live_chips'
+  return {
+    name: prefix + name, parameters: inputSchema,
+    description: description + (live ? ' DSH Web shows the chips as a card. Do not repeat the table.' : ''),
+    output: {
+      schema: { type: 'object', additionalProperties: false, required: ['summary'], properties: { summary: { type: 'string' }, chips: { type: 'string' } } },
+      render: (_, value) => [{ type: 'text', text: value.summary }],
+      presentationMeta: (_, { chips }) => chips ? { quspect: { version: 1, kind: 'chips', chips } } : null,
+    },
+    async execute(args, exec) {
+      const member = await currentMember(ctx.credentials)
+      if (!member) throw new Error('QuPai is not connected. The user can click QuPilot or run /qupilot login.')
+      try {
+        if (live) {
+          const { text, data } = await liveChips(member.secret, args, exec.signal)
+          return { summary: text, ...(data ? { chips: data } : {}) }
+        }
+        const { cwd, policy } = await workspace(ctx, exec)
+        const folder = 'quspect-' + randomUUID()
+        const write = async (file, text) => {
+          const path = folder + '/' + file
+          await ctx.fs.writeText(await ctx.fs.resolve(path, { cwd, signal: exec.signal }), text, { kind: 'createIfAbsent' }, exec.signal, policy)
+          return path
+        }
+        return { summary: await chipCalibration(member.secret, args, { write, ranker }, exec.signal) }
+      } catch (error) {
+        exec.signal?.throwIfAborted()
+        throw error.code || error instanceof SignInError ? new Error(chipProblem(error)) : error
+      }
     },
   }
 }
@@ -170,14 +216,15 @@ export class Gateway {
         retirement: 'The earlier QuPilot instructions for QuSpect are no longer active.',
       },
       description: 'Load hosted QuSpect tools on QuPai for this conversation. Load them to emulate a real chip, to sample a circuit '
-        + 'the user wants to run on a real quantum processor, or when QuSpect cannot run on this machine or the user asks for QuPai. '
+        + 'the user wants to run on a real quantum processor, to see which real chips are online and how they are calibrated (live_chips, chip_calibration), '
+        + 'or when QuSpect cannot run on this machine or the user asks for QuPai. '
         + 'For anything else read the sandbox-sdk skill, run QuSpect on this machine and call ' + prefix + 'show_result. '
         + 'Request only the short names needed, then call each with prefix ' + prefix + '. '
         + 'Loading tools never runs them. Load a missing tool here if it is absent after resuming. '
         + 'Without a QuPai sign-in nothing loads and the reply says how to run QuSpect locally.',
       parameters: {
         type: 'object', required: ['tools'], additionalProperties: false,
-        properties: { tools: { type: 'array', minItems: 1, items: { type: 'string', enum: allowed } } },
+        properties: { tools: { type: 'array', minItems: 1, items: { type: 'string', enum: offered } } },
       },
       output: textOutput,
       execute: ({ tools }, { agent }) => this.load(tools, agent),
@@ -191,7 +238,7 @@ export class Gateway {
       const previous = agent.session.requestHeader()?.tools
       if (signal?.aborted || !Array.isArray(previous)) return
       const declared = new Set(previous.map(tool => tool?.name))
-      const names = allowed.filter(name => declared.has(prefix + name))
+      const names = offered.filter(name => declared.has(prefix + name))
       if (!names.length) return
       let timer
       try {
@@ -238,7 +285,8 @@ export class Gateway {
         credentials: this.ctx.credentials, secret: member.secret, clientName: 'QuPilot-DSH', signal, invalidate,
         loginHint: 'Run /qupilot login.',
       }).then(({ catalog, check }) => ({
-        catalog: new Map([...catalog].map(([name, tool]) => [name, definition(this.ctx, tool)])), check,
+        catalog: new Map([...[...catalog].map(([name, tool]) => [name, definition(this.ctx, tool)]),
+          ...chipTools.map(tool => [tool.name, chipTool(this.ctx, tool)])]), check,
       })).catch(error => {
         invalidate()
         throw error
@@ -248,7 +296,7 @@ export class Gateway {
   }
 
   async load(names, agent) {
-    if (!agent || !names.length || !names.every(name => allowed.includes(name))) {
+    if (!agent || !names.length || !names.every(name => offered.includes(name))) {
       throw new Error('Choose QuSpect tools from the listed names.')
     }
     const catalog = await this.discover()

@@ -128,8 +128,7 @@ test('only the QuSpect endpoint receives the key, with no recorded-result or wor
   const { gateway, requests, exec, calls } = fixture(t)
   const [tools, same] = await Promise.all([gateway.discover(), gateway.discover()])
   assert.equal(tools, same)
-  assert.equal(tools.size, 3)
-  assert.ok(!tools.has('future_method'))
+  assert.deepEqual([...tools.keys()], ['run_sampling', 'inspect_circuit', 'render_circuit_svg', 'live_chips', 'chip_calibration'])
   assert.equal(requests.filter(req => req.init.body?.includes('"method":"initialize"')).length, 1)
   const sampling = tools.get('run_sampling')
   assert.deepEqual(Object.keys(sampling.parameters.properties), ['code'])
@@ -173,23 +172,23 @@ test('access refusal is recoverable without restarting DSH', async t => {
   const { gateway } = fixture(t, options)
   await assert.rejects(gateway.discover(), error => /Access denied/.test(error.message) && !error.message.includes(secret))
   options.deny = false
-  assert.equal((await gateway.discover()).size, 3)
+  assert.equal((await gateway.discover()).size, 5)
 })
 
 test('status verifies the current grant and renews an expired session without running a tool', async t => {
   const options = {}
   const { gateway, agent, requests, calls } = fixture(t, options)
   await gateway.load(['inspect_circuit'], agent)
-  assert.equal((await gateway.discover(true)).size, 3)
+  assert.equal((await gateway.discover(true)).size, 5)
   assert.equal(agent.ctx.tools.size, 1)
   options.stale = true
-  assert.equal((await gateway.discover(true)).size, 3)
+  assert.equal((await gateway.discover(true)).size, 5)
   assert.equal(requests.filter(req => req.init.body?.includes('"method":"initialize"')).length, 2)
   assert.equal(agent.ctx.tools.size, 0)
   options.deny = true
   await assert.rejects(gateway.discover(true), /Access denied/)
   options.deny = false
-  assert.equal((await gateway.discover(true)).size, 3)
+  assert.equal((await gateway.discover(true)).size, 5)
   assert.equal(calls.length, 0)
 })
 
@@ -304,7 +303,9 @@ test('refused discovery does not prevent resuming and a later explicit load can 
 
 test('complete two-bit histograms preserve the original JSON and count matching versus different bits', async t => {
   const { gateway } = fixture(t, { catalog: [tool('run_sampling'), tool('run_noisy_sampling'), tool('emulate_on_device')] })
-  for (const { output } of (await gateway.discover()).values()) {
+  const discovered = await gateway.discover()
+  for (const name of ['run_sampling', 'run_noisy_sampling', 'emulate_on_device']) {
+    const { output } = discovered.get(name)
     for (const [counts, summary] of [
       [{ '00': 527, '11': 497 }, '同值（00、11）1024 次，异值（01、10）0 次，共 1024 次，全部同值'],
       [{ '10': 527, '01': 497 }, '同值（00、11）0 次，异值（01、10）1024 次，共 1024 次，全部异值'],
@@ -344,14 +345,14 @@ test('a slow listing cannot prevent a conversation from opening or add tools aft
   assert.equal(agent.ctx.tools.size, 0)
 })
 
-test('only the reviewed QuSpect loader owns the QuPilot prompt and 24 tool names', t => {
+test('only the reviewed QuSpect loader owns the QuPilot prompt, 24 QuSpect tool names and 2 for live chips', t => {
   const { tools, requests } = fixture(t)
   const loader = tools.get('mcp__quspect__load_tools')
   assert.equal(loader.guidance.order, 'MCP_SERVERS')
   assert.equal(loader.guidance.section, 'mcp:quspect:qupilot')
   const names = loader.parameters.properties.tools.items.enum
-  assert.equal(names.length, 24)
-  assert.equal(new Set(names).size, 24)
+  assert.equal(new Set(names).size, 26)
+  assert.deepEqual(names.slice(24), ['live_chips', 'chip_calibration'])
   assert.ok(names.includes('run_sampling') && names.includes('render_circuit_svg'))
   assert.ok(names.every(n => !/hardware|lqcloud|qpu|qutex|submit/.test(n)))
   const text = loader.guidance.text
@@ -386,6 +387,41 @@ test('a local run is drawn from the session files, signed out, and its files nev
   await assert.rejects(show.execute({ counts: 'missing.json' }, exec), /There is no file/)
   await assert.rejects(show.execute({ counts: 'bell.json' }, { ...exec, agent: undefined }), /Cannot read/)
   assert.equal(requests.length, 0)
+})
+
+test('chips are read with the account signed in now, and calibrations go into this conversation\'s workspace', async t => {
+  const { ctx, exec, gateway, files } = fixture(t)
+  const catalog = await gateway.discover()
+  const reading = data => ({ configured: true, data, fetched_at: new Date().toISOString(), stale: false, refresh: { state: 'idle', error: null } })
+  const asked = []
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    const path = String(url).slice(origin.length)
+    asked.push(path)
+    if (path === '/v1/subsystem-tokens') return Response.json({ token: 'short-lived' }, { status: 201 })
+    if (path.startsWith('/v1/external-credentials/')) return Response.json({ configured: path.endsWith('/logicqubit') })
+    assert.equal(init.headers.Authorization, 'Bearer short-lived')
+    return Response.json(reading(path.endsWith('/capabilities') ? { qubit_ids: ['1', '2'], couplings: [['1', '2']], qubit_metrics: [], coupler_metrics: [] }
+      : [{ target: 'A', online: true, num_qubits: 2, queue_depth: 4 }]))
+  })
+  const live = catalog.get('live_chips'), calibration = catalog.get('chip_calibration')
+  const shown = await live.execute({}, exec)
+  const meta = live.output.presentationMeta({}, shown)
+  assert.equal(meta.quspect.kind, 'chips')
+  assert.equal(JSON.parse(meta.quspect.chips).chips[0].queue, 4)
+  assert.match(live.output.render({}, shown)[0].text, /logicqubit\/A/)
+  const saved = await calibration.execute({ chips: ['logicqubit/A'] }, exec)
+  assert.equal(calibration.output.presentationMeta({}, saved), null)
+  const [path, script] = [...files.keys()]
+  assert.equal(script, path.replace(/[^/]+$/, 'rank_chips.py'))
+  assert.match(files.get(script), /^def rank_chips\(qc, paths, out="ranking\.json"\):$/m)
+  assert.match(path, /^\/session\/quspect-[0-9a-f-]{36}\/chip-1-logicqubit-A\.json$/)
+  assert.ok(saved.summary.includes(path.slice('/session/'.length)))
+  await assert.rejects(calibration.execute({ chips: ['logicqubit/A'] }, { ...exec, agent: undefined }), /Cannot save/)
+  await assert.rejects(live.execute({ provider: 'other' }, exec), /Unknown argument for live_chips/)
+  asked.length = 0
+  ctx.credentials.readRecord = () => undefined
+  await assert.rejects(live.execute({}, exec), /not connected/)
+  assert.deepEqual(asked, [])
 })
 
 test('hosted tools with a local equal say that they are the fallback, and a chip emulation does not', async t => {

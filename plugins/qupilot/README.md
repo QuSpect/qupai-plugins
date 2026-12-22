@@ -8,8 +8,8 @@
 QuPilot brings quantum circuit design, simulation and optimization with [QuSpect](https://pypi.org/project/quspect/) to **DeepSeek Harness (DSH) Web, Codex and Claude Code**. You keep the model and the conversation of the client you already use.
 
 - **Runs on your machine first.** The model writes QuSpect code and runs the open-source SDK on your own computer, signed in or not. No account is needed.
-- **QuPai for what your machine cannot do.** A QuPai sign-in adds 24 reviewed QuSpect tools: emulation of a real chip from its published calibration, the way to a run on a real processor, and drawing, sampling, compilation and optimization for a machine that cannot run Python.
-- **Skills for the model.** Eight skills cover the circuit API, standard circuits, VQE and QAOA, QUBO and Ising models, Max-Cut, local SDK use, LogicQubit's real chips and an index of 74 quantum algorithms.
+- **QuPai for what your machine cannot do.** A QuPai sign-in adds the real chips as they are now (online, queue, calibration), and 24 reviewed QuSpect tools: emulation of a real chip from its published calibration, the way to a run on a real processor, and drawing, sampling, compilation and optimization for a machine that cannot run Python.
+- **Skills for the model.** Eight skills cover the circuit API, standard circuits, VQE and QAOA, QUBO and Ising models, Max-Cut, local SDK use, choosing and using a real chip, and an index of 74 quantum algorithms.
 - **Results you can read.** Local and hosted runs look the same: circuit and measurement cards in the DSH conversation, offline preview pages in Codex and Claude Code.
 
 <p align="center">
@@ -54,13 +54,19 @@ Signed in, see what a real chip would do to a circuit before you spend a hardwar
 
 The model samples the ideal circuit, emulates it with the chip's published calibration, repeats the run with one kind of error improved at a time (CZ, readout, coherence), and scales the chip's noise up to extrapolate back to none. Every one of these is a simulation: a card names the chip and its calibration day, and says **Not as calibrated** with what was changed on any run whose noise was scaled or overridden. Changing the noise needs a QuPai whose QuSpect tools are 0.15.0 or later; on an earlier one the emulator runs the chip as calibrated only.
 
+Signed in, with your own key for a chip vendor saved in QuPai, find the chip for a circuit:
+
+> Which real chips are online now, and which one is best for a 5-qubit GHZ circuit?
+
+The model reads the chips and the candidates' calibration through QuPai, then compiles the circuit for each of them on your machine and ranks them by estimated fidelity, with the queue beside it. It only reads: no job is started and nothing is charged. See [Choose a real chip](#choose-a-real-chip).
+
 ## Run on your machine
 
 QuPilot needs no QuPai account, and a calculation your machine can do stays on it whether you are signed in or not. The model follows the `sandbox-sdk` skill: it writes the circuit as a Python script, runs the open-source [`quspect`](https://pypi.org/project/quspect/) package on your machine and reports the script's output. Nothing is sent to QuPai.
 
 - With `uv` installed, nothing is added to your Python environment. Otherwise the model installs `quspect` with pip.
 - A local run saves its diagram as an SVG file and its counts as a JSON file in the workspace. The `show_result` tool reads them and shows the same cards or pages as a hosted run, marked **Local run**. It runs on your machine and needs no sign-in.
-- The model turns to QuPai's tools in three cases: to emulate a real chip, to prepare a run on a real processor, and when your machine cannot run the calculation. You can also ask for QuPai by name.
+- The model turns to QuPai's tools in four cases: to see the real chips as they are now, to emulate one, to prepare a run on one, and when your machine cannot run the calculation. You can also ask for QuPai by name.
 
 ## Connect to QuPai
 
@@ -130,6 +136,14 @@ The preview pages offer zoom, counts, empirical frequencies, a log scale, error 
 
 If only `qupilot_status` and `show_result` are listed in Codex or Claude Code, QuPai is not connected and local runs still work. For the hosted tools, check the connection in the terminal, then reload the plugin or start a new session.
 
+## Choose a real chip
+
+Two tools read real chips. `live_chips` lists the chips you can reach: online or not, qubits, tasks waiting and the vendor's estimate of the wait. `chip_calibration` saves the calibration of up to eight of them as JSON files on your machine. QuPai reads the vendors with the keys you saved there (LogicQubit, BAQIS Quafu-SQC, Origin Quantum, Tianyan), so a vendor without your key is named as such and not read. Save a key in QuPai or on the **Run on hardware** card, never in chat.
+
+The ranking is a calculation, so it runs on your machine. `chip_calibration` saves the script `rank_chips.py` of the `real-chips` skill beside the calibrations: it compiles the circuit on the best-calibrated regions of each chip and multiplies the published gate and readout fidelities. `show_result` draws the ranking as a card in DSH and as a page in Codex and Claude Code. DSH also draws `live_chips` as a card.
+
+The estimate compares chips. It leaves out decay while a qubit waits, so a deep circuit does worse on the chip.
+
 ## Run on hardware
 
 In DeepSeek Harness, signed in to QuPai, a finished ideal sampling by QuPai's tools has **Run on hardware** under the answer. A local run does not have it: ask to prepare the circuit for hardware, and the model samples it on QuPai first. The model cannot press it, and no tool starts a hardware job.
@@ -146,13 +160,13 @@ You may leave the page while a task is queued: QuPai follows it and the result i
 
 - The hosted tools are simulation, the device emulator too: it reproduces a real chip's published noise. QuPilot's tools start no hardware job. A run on a real quantum processor is yours to start: in DeepSeek Harness with [Run on hardware](#run-on-hardware), or on LogicQubit's chips with a script on your machine, within a chip session you open in QuPai (the `real-chips` skill).
 - Hosted sampling supports up to 20 qubits (11 for exact density-matrix noise) and the variational tools up to 23, each call within 35 seconds. A local run is limited by your machine's memory and time.
-- QuPilot recognizes 24 reviewed QuSpect tools. Which of them are available depends on the service and on your access.
+- QuPilot recognizes 24 reviewed QuSpect tools, and adds two that read the vendors' chips. Which of them are available depends on the service and on your access.
 
 ## Data and privacy
 
 - **Your client stays in charge.** The client you chose controls the model, the tools and the conversation. QuPilot makes no QuPai model calls and starts no QuPai sandbox.
 - **A local run stays on your machine.** It sends nothing to QuPai, signed in or not. `show_result` reads only the files it is given.
-- **Hosted tool inputs go to one address.** QuPilot sends them to `https://qupai.quspect.com/mcp/quspect` and returns the results to your client. Model usage and hosted simulation each follow their own account's policy.
+- **Hosted tool inputs go to QuPai only.** QuPilot sends them to `https://qupai.quspect.com/mcp/quspect` and returns the results to your client. `live_chips` and `chip_calibration` ask the same host for the vendors' chips. Your circuit is not part of those requests, and your vendor keys stay in QuPai. Model usage and hosted simulation each follow their own account's policy.
 - **The sign-in is a personal key.** The browser flow issues one, and its permissions on the server can extend beyond QuSpect. DSH keeps it in its credential store and can read your display name for the account panel. Codex and Claude Code keep separate files in `~/.qupilot/accounts/`, private to your user account on POSIX systems (files 0600, directories 0700). Protect that directory.
 - **Disconnecting is local.** It leaves other clients and the QuPai CLI signed in. Revoke a key in QuPai under Settings › API keys.
 - **Records stay on disk.** Conversations, workspaces and local results can contain circuit source and measurements.
@@ -179,10 +193,10 @@ npm test
 npm pack
 ```
 
-`npm pack` builds `client.js` for DSH and `dist/` for Codex and Claude Code, and writes `quspect-qupilot-0.1.15.tgz`. To try that archive before a release:
+`npm pack` builds `client.js` for DSH and `dist/` for Codex and Claude Code, and writes `quspect-qupilot-0.1.16.tgz`. To try that archive before a release:
 
 ```sh
-archive="$PWD/quspect-qupilot-0.1.15.tgz"
+archive="$PWD/quspect-qupilot-0.1.16.tgz"
 
 # DSH Web, in a clean profile
 dsh plugin --profile web add "$archive"
